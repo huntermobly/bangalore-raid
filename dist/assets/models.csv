@@ -1,0 +1,40 @@
+Model,Group,Triangles,Size KB,Width,Height,Depth,Animations
+pen,Attack,6502,147,0.64,1.15,0.47,
+pencil,Attack,2226,55,0.66,1.31,0.47,
+scissors,Attack,7902,203,0.88,1.33,0.25,
+stapler,Attack,6734,152,1.23,0.77,0.78,
+auto_meter,Attack,8143,186,0.9,1.39,0.5,
+jackfruit,Attack,8824,268,1.01,1.42,0.93,
+tube_light,Attack,3686,95,1.15,1.21,0.4,
+glass,Shield,3504,85,0.71,1.02,0.72,
+mug,Shield,4368,100,1.02,0.81,0.74,
+notebook,Shield,10780,232,1.01,1.14,0.32,
+traffic_cone,Shield,4628,110,0.9,1.11,0.9,
+umbrella,Shield,5412,124,1.2,1.31,1.22,
+helmet,Shield,8682,181,1.1,0.99,1.15,
+steel_tiffin,Shield,10060,223,1.01,1.19,0.85,
+water_bottle,Heal,3851,89,0.6,1.12,0.56,
+banana,Heal,4895,103,0.89,1.29,0.47,
+tea_bag,Heal,2691,67,1.04,1.1,0.24,
+filter_coffee,Heal,7811,172,1.04,1.27,1.04,Idle
+masala_dosa,Heal,13945,293,1.78,0.61,1.43,
+kulfi,Heal,8023,196,0.95,1.12,0.51,
+boss_paper_jam,Bosses,26208,702,5.0,2.78,4.31,Idle
+boss_auto_no,Bosses,33648,772,2.99,2.59,2.54,Idle
+boss_silk_board_jam,Bosses,104834,2527,9.17,8.96,9.08,Idle
+boss_mosquito_queen,Bosses,28120,611,3.22,3.24,3.43,Idle
+boss_foam_monster,Bosses,38418,858,5.22,3.84,4.52,Idle
+raider,Player and city,41192,925,0.76,1.62,0.72,Idle Walk Run Cheer
+auto_rickshaw,Player and city,25039,579,1.74,1.88,2.52,Drive
+city_bus,Player and city,22022,544,2.81,3.27,6.15,Drive
+tea_stall,Player and city,29795,720,2.93,3.1,1.66,
+pink_trumpet_tree,Player and city,17012,385,3.9,4.87,3.55,Idle
+anime_cloud,Player and city,11880,235,5.95,2.6,2.28,
+beacon_monument,Checkpoints,14496,352,2.14,7.38,2.14,Idle
+beacon_eatery,Checkpoints,21057,473,2.14,7.38,2.14,Idle
+beacon_shop,Checkpoints,10071,246,2.14,7.38,2.14,Idle
+beacon_park,Checkpoints,23028,496,2.14,7.38,2.14,Idle
+beacon_metro,Checkpoints,15457,371,2.14,7.38,2.14,Idle
+beacon_office,Checkpoints,13736,328,2.14,7.38,2.14,Idle
+beacon_hidden_gem,Checkpoints,7584,204,2.14,7.38,2.14,Idle
+beacon_boss,Checkpoints,11475,272,2.14,7.38,2.14,Idle

@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#30255b"><title>Bangalore Raid — Indiranagar</title><link rel="stylesheet" href="vendor/mappls-maps-gl.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="adventure.css"><link rel="stylesheet" href="battle-map.css"></head><body>
+<div id="app">
+<header><button class="brand" data-action="world"><span class="brandmark">BR</span><span>BANGALORE<span class="accent"> RAID</span><small>Take back your city!</small></span></button><div class="topstats"><div class="stat"><span class="stat-icon">🃏</span><span><b id="cardCount">8</b><small>Cards</small></span></div><div class="stat"><span class="stat-icon gold">🏆</span><span><b id="winCount">0</b><small>Raids won</small></span></div><button class="iconbtn help-btn" data-action="tutorial" aria-label="Replay tutorial" title="Replay tutorial">?</button><button class="iconbtn" data-action="settings" aria-label="Settings">⚙</button></div></header>
+<main>
+<section class="world" id="worldPanel" aria-label="Explore Indiranagar">
+<div id="fallback"><canvas id="cityCanvas"></canvas><div id="demoPins"></div></div><div id="map"></div><div id="liveModels" class="live-models" aria-label="Game models on the live map"></div>
+<div id="adventureWorld" class="adventure-world"><div class="art-vignette"></div><div id="artPins" class="art-pins"></div></div>
+<div class="maphead"><div class="location"><div class="eyebrow"><span class="live-dot"></span><span id="mapStatus">ILLUSTRATED ADVENTURE</span></div><h1>Indiranagar<span class="accent">!</span></h1><p id="phaseText">☀ Day phase · Bengaluru</p></div><div class="maptools"><button class="mapbtn" data-action="lighting" id="lightBtn" aria-label="Toggle day and night" title="Day / night">☀</button><button class="mapbtn live-control" data-action="recenter" aria-label="Recenter" title="Recenter">⌖</button><button class="mapbtn live-control" data-action="zoom-in" aria-label="Zoom in">+</button><button class="mapbtn live-control" data-action="zoom-out" aria-label="Zoom out">−</button></div></div>
+<div class="view-modes" role="group" aria-label="World view"><button data-action="adventure" id="artMode" aria-pressed="true">🎨 Adventure</button><button data-action="live-3d" id="mapMode" aria-pressed="false">🌐 Live 3D</button><button data-action="live-2d" id="flatMode" aria-pressed="false">🗺 Flat map</button></div>
+<div id="mapTip" class="map-tip" hidden>Virtual raiders &amp; traffic</div><div class="map-bottom"><div class="maplegend" aria-label="Map icon legend"><span class="legend-attack"><i>⚔</i> Attack</span><span class="legend-shield"><i>🛡</i> Shield</span><span class="legend-heal"><i>♥</i> Heal</span><span class="legend-boss"><i>★</i> Boss</span></div><button class="ghost" data-action="office">🏢 Office</button></div>
+<div class="demo-credit" id="demoCredit">Illustrated adventure · virtual checkpoints</div>
+</section>
+<aside class="sidebar"><div class="side-scroll">
+<div class="mission"><div class="sectionlabel">FIRST RAID <span id="missionNum">0 / 3</span></div><div class="progress"><div id="missionBar"></div></div><div id="missionSteps"></div></div>
+<div class="sectiontitle"><h3>Nearby loot</h3><span id="spawnCount" class="smallpill">9</span></div><div id="nearbyList"></div>
+<div class="sectiontitle"><h3>Nearby boss</h3><span class="tag">TIER 1</span></div>
+<div class="boss-preview"><div class="boss-icon"><img class="asset-art" src="assets/pictures/boss_auto_no.png" alt=""></div><div><h3>The Auto That Said No</h3><p>Free the streets from the traffic boss.</p><div class="bossmeta"><span>♥ 25 HP</span><span>Solo</span></div></div></div>
+<button class="primary full" data-action="fight" data-id="signal">Challenge boss <span>⚔</span></button><button class="text-button" data-action="bosses">See all bosses</button>
+<div class="how-to"><h3>Know your cards</h3><div><strong class="legend-attack">⚔ Attack</strong><span>Damage the boss</span></div><div><strong class="legend-shield">🛡 Shield</strong><span>Block the next hit</span></div><div><strong class="legend-heal">♥ Heal</strong><span>Restore your HP</span></div></div>
+</div><div class="sidebar-foot">Play from a safe, stationary spot. Checkpoints are virtual.</div></aside>
+</main>
+<nav aria-label="Game navigation"><button data-action="bosses"><span>🏙️</span> City</button><button data-action="collection"><span>🃏</span> Deck <b id="navCount">8</b></button><button data-action="world" class="navactive"><span>🗺️</span> Map</button><button data-action="fusion"><span>✨</span> Fuse</button><button data-action="book"><span>📖</span> Book</button></nav>
+</div>
+<div id="modal" class="modal" hidden><div class="modal-backdrop" data-action="close"></div><section id="dialog" class="dialog" role="dialog" aria-modal="true" aria-label="Game panel"><div id="dialogContent"></div></section></div>
+<div id="tutorial" class="tutorial" role="dialog" aria-modal="true" aria-label="First-time player tutorial" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script></body></html>
