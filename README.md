@@ -9,7 +9,7 @@ A location-aware, anime-inspired urban card-battler built with **Mappls World**.
 <p>
   <a href="#quick-start"><img alt="Play locally" src="https://img.shields.io/badge/PLAY-LOCAL-7D55D8?style=for-the-badge"></a>
   <img alt="Vanilla JavaScript" src="https://img.shields.io/badge/JAVASCRIPT-ES%20MODULES-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black">
-  <img alt="Code license Unlicense" src="https://img.shields.io/badge/CODE-Unlicense-34A853?style=for-the-badge">
+  <img alt="Code license Apache 2.0" src="https://img.shields.io/badge/CODE-Apache%202.0-34A853?style=for-the-badge">
   <img alt="Mappls World" src="https://img.shields.io/badge/MAPPLS-WORLD-3B82F6?style=for-the-badge">
 </p>
 
@@ -312,7 +312,7 @@ development, testing, documentation and code review.
 | Public repository | [huntermobly/bangalore-raid](https://github.com/huntermobly/bangalore-raid) |
 | Maintainer profile | [huntermobly](https://github.com/huntermobly) |
 | Project category | Open-source geospatial gaming and interactive 3D web development |
-| Code license | [Unlicense](LICENSE); see third-party and asset restrictions below |
+| Code license | [Apache License 2.0](LICENSE) for new development; see third-party and asset restrictions below |
 | Project impact | An educational prototype for location-based card combat, interactive maps and 3D game development |
 
 **Suggested application note:**
@@ -344,9 +344,10 @@ provider forms above to submit an application.
 
 ## License and acknowledgements
 
-Original application code and documentation: [Unlicense](LICENSE).
+New original application code and project documentation: [Apache License 2.0](LICENSE).
+Earlier releases were published under the [Unlicense](https://github.com/huntermobly/bangalore-raid/blob/473044cb921af4109322be922696846c241a7cd1c09db21be2a0d11fe696af45/LICENSE); existing rights in those releases are unaffected.
 The supplied visual assets and proprietary Mappls World SDK are **not**
-automatically covered by the Unlicense. See [third-party notices and asset provenance](THIRD_PARTY_NOTICES.md)
+automatically covered by Apache License 2.0. See [third-party notices and asset provenance](THIRD_PARTY_NOTICES.md)
 for scope and reuse restrictions. Mappls World supplies the live mapping platform;
 the game is an independent prototype and is not an official Mappls product.
 
