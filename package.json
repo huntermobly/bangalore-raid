@@ -16,7 +16,7 @@
     "3d"
   ],
   "author": "",
-  "license": "Unlicense",
+  "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
     "@mapplsworld/immersive": "^0.2.0",
