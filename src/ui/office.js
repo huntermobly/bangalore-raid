@@ -1,5 +1,4 @@
 // The demo office: three virtual rooms whose objects refill every ten minutes.
-import { BASIC } from '../game/engine.js';
 import { state, save, addCard } from '../state.js';
 import { art } from './assets.js';
 import { $, icon, toast } from './dom.js';
@@ -56,10 +55,9 @@ function room(id) {
   const float = (name, i) =>
     record.items.includes(i)
       ? '<span class="smallpill">Collected ✓</span>'
-      : `<button class="float-item" data-action="room-collect" data-id="${i}">${art(
-          name,
-          BASIC.find((b) => b.name === name).icon,
-        )}<small>${record.gold[i] ? '✦ GOLD ' : ''}${name}</small></button>`;
+      : `<button class="float-item" data-action="room-collect" data-id="${i}">${art(name)}<small>${
+          record.gold[i] ? '✦ GOLD ' : ''
+        }${name}</small></button>`;
   show(
     'office',
     head(title(id), 'Tap the floating objects to collect them.') +

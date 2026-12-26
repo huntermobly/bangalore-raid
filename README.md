@@ -161,7 +161,8 @@ The suite takes a few seconds and covers:
 - **City:** map checks, shortest paths, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.
-- **Offline rules:** no outside addresses, no dependencies, working sample maps and a valid build.
+- **Offline rules:** no outside addresses, no dependencies, a picture for every card and boss, working
+  sample maps and a valid build.
 
 ## Roadmap
 

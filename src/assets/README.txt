@@ -4,6 +4,7 @@ BANGALORE RAID: 3D ASSETS
 WHAT IS HERE
   models      39 GLB files in six folders. Textures are inside each file.
   pictures    The same 39 as transparent PNGs, 512 x 512, for cards and menus.
+              The keyboard was added later. It has a picture but no model.
   models.csv  Triangles, size, dimensions and animations for each model.
 
 SCALE

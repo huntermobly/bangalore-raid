@@ -36,7 +36,7 @@ function bossList() {
   if (battle) return battleScreen();
   const row = (boss) => {
     const needs = raidBlocker(boss);
-    return `<div class="raid-row"><div class="boss-icon">${art(boss.name, boss.icon)}</div>
+    return `<div class="raid-row"><div class="boss-icon">${art(boss.name)}</div>
       <div class="raid-info"><h3>${boss.name}</h3><p>${boss.desc}</p>
         <p>${boss.hp} HP · Pattern ${boss.pattern.map((hit) => hit || 'charge').join(' / ')}</p>
         ${needs ? `<p class="gold">Needs ${needs}</p>` : ''}</div>

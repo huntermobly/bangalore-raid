@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMap } from '../src/game/city.js';
+import { BASIC, BOSSES } from '../src/game/engine.js';
+import { ASSETS, assetId } from '../src/ui/assets.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -31,6 +33,16 @@ test('the source has no external address, map service, camera or tracking API', 
 test('the only fetch loads a model that ships with the game', () => {
   const calls = sources.flatMap((file) => read(file).match(/\bfetch\([^)]*/g) || []);
   assert.deepEqual(calls, ["fetch('assets/models/' + id + '.glb'"]);
+});
+
+test('every item, boss and model has its files', () => {
+  const stored = (path) => existsSync(join(root, 'src/assets', path));
+  for (const { name } of [...BASIC, ...BOSSES]) {
+    for (const title of [name, 'Super ' + name, 'Ultra ' + name]) {
+      assert.ok(stored(`pictures/${assetId(title)}.png`), title);
+    }
+  }
+  for (const { id } of ASSETS) assert.ok(stored(`pictures/${id}.png`) && stored(`models/${id}.glb`), id);
 });
 
 test('the package needs nothing from npm', () => {

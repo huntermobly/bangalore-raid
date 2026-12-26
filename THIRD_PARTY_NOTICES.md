@@ -18,4 +18,7 @@ They are included to reproduce the application at the project owner's direction.
 Do not assume these files are covered by the application code license or reuse them independently without
 permission from the relevant rights holders.
 
+`src/assets/pictures/keyboard.png` is not one of them. It was drawn for this repository, without
+third-party material.
+
 The README references these same project illustrations and character renders.

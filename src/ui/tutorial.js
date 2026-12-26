@@ -292,7 +292,7 @@ export function initTutorial({ getState, saveState, cardHTML, finish, lock }) {
       '</button><button data-t="skip">Skip</button></div></div><div class="tutorial-scene">' +
       body +
       '</div><div class="coach" role="status"><div class="coach-icon">' +
-      art('raider', '⚡') +
+      art('raider') +
       '</div><div><small>YOUR GUIDE</small><strong>' +
       lines[t.lang][step] +
       '</strong></div></div>';

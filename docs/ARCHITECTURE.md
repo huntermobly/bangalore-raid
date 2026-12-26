@@ -66,7 +66,8 @@ reload starts a new round on the same map.
 
 ## Adding things
 
-- **A card:** add it to `BASIC` in `engine.js` and its art to `ui/assets.js`.
+- **A card:** add it to `BASIC` in `engine.js`, put its picture in `assets/pictures/` and name it in
+  `ui/assets.js`. A test fails until every card has a picture.
 - **A boss:** add it to `BOSSES`, give it art, and place it in `maps.js`.
 - **A world rule:** put it in `city.js` with a test. Report it to the screens as an event.
 - **Shared or multiplayer play** would need a server that owns the state. Today the browser is trusted.
@@ -77,4 +78,4 @@ reload starts a new round on the same map.
 | --- | --- |
 | `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion |
 | `city.test.mjs` | Map checks, paths, loot, bosses, bot rules, hour-long seeded games |
-| `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, documented maps, the build |
+| `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, all pictures and models, documented maps, the build |

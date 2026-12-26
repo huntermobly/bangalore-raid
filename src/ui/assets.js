@@ -1,3 +1,4 @@
+// The pictures and 3D models in assets/. Each of these models has a picture with the same name.
 export const ASSETS = [
   { id: 'pen', category: 'Attack', label: 'Pen' },
   { id: 'pencil', category: 'Attack', label: 'Pencil' },
@@ -39,52 +40,58 @@ export const ASSETS = [
   { id: 'beacon_hidden_gem', category: 'Checkpoints', label: 'Hidden Gem' },
   { id: 'beacon_boss', category: 'Checkpoints', label: 'Boss' },
 ];
-const ids = new Set(ASSETS.map((x) => x.id));
+const PICTURES = new Set([...ASSETS.map((asset) => asset.id), 'keyboard']); // the keyboard has no 3D model
+
+// Names that use another picture. Cards from a recipe borrow it from an ingredient.
+const PICTURE_OF = {
+  twin_quill: 'pen',
+  ink_grenade: 'pen',
+  garden_shears: 'scissors',
+  storm_dome: 'umbrella',
+  'cheers!': 'glass',
+  kettle: 'tea_bag',
+  sketchbook_sword: 'pencil',
+  paper_shuriken: 'notebook',
+  banana_boomerang: 'banana',
+  fruit_skewer: 'banana',
+  bottomless_cup: 'mug',
+  water_wall: 'water_bottle',
+  midnight_deploy: 'keyboard',
+  traffic_helmet: 'helmet', // only in older saves
+  paper_jam: 'boss_paper_jam',
+  the_auto_that_said_no: 'boss_auto_no',
+  the_foam_monster: 'boss_foam_monster',
+  the_mosquito_queen: 'boss_mosquito_queen',
+  the_silk_board_jam: 'boss_silk_board_jam',
+};
+const TYPE_ART = { attack: 'pen', shield: 'mug', heal: 'banana' };
+
+// The picture for an asset id, item, card or boss name. Null if there is none.
 export function assetId(name) {
-  const key = String(name).toLowerCase().trim().replaceAll(' ', '_');
-  const alias = {
-    twin_quill: 'pen',
-    garden_shears: 'scissors',
-    ink_grenade: 'pen',
-    traffic_helmet: 'helmet',
-    the_auto_that_said_no: 'boss_auto_no',
-    the_endless_signal: 'boss_auto_no',
-    paper_jam: 'boss_paper_jam',
-    tiny_paper_jam: 'boss_paper_jam',
-    the_foam_monster: 'boss_foam_monster',
-    burnt_roast: 'boss_foam_monster',
-    the_silk_board_jam: 'boss_silk_board_jam',
-    blackout: 'boss_silk_board_jam',
-    the_mosquito_queen: 'boss_mosquito_queen',
-  };
-  const found = alias[key] || key.replace(/^(super_|ultra_)/, '');
-  return ids.has(found) ? found : null;
+  const key = name
+    .toLowerCase()
+    .replace(/^((super|ultra) )+/, '')
+    .replaceAll(' ', '_');
+  const id = PICTURE_OF[key] || key;
+  return PICTURES.has(id) ? id : null;
 }
-export function art(name, fallback = '✦', className = '') {
+
+export function art(name) {
   const id = assetId(name);
-  return id
-    ? '<img class="asset-art ' +
-        className +
-        '" src="assets/pictures/' +
-        id +
-        '.png" alt="" draggable="false">'
-    : fallback;
+  return id ? `<img class="asset-art" src="assets/pictures/${id}.png" alt="" draggable="false">` : '';
 }
-export function model(name, animation = 'Idle', className = '') {
+
+// A mixed card has no picture of its own, so it shows one object for each of its types.
+export function cardArt(card) {
+  const each = Object.keys(card.values).map((type) => art(TYPE_ART[type]));
+  return art(card.name) || `<span class="mixed-art">${each.join('')}</span>`;
+}
+
+// A 3D model that shows its picture until it has loaded. Without a model it is only the picture.
+export function model(name, animation = 'Idle') {
   const id = assetId(name);
-  return id
-    ? '<raid-model class="' +
-        className +
-        '" data-model="' +
-        id +
-        '" data-animation="' +
-        animation +
-        '" aria-label="3D ' +
-        name +
-        '"><img src="assets/pictures/' +
-        id +
-        '.png" alt="' +
-        name +
-        '" class="model-fallback"><canvas aria-hidden="true"></canvas></raid-model>'
-    : art(name, '✦', className);
+  const asset = ASSETS.find((a) => a.id === id);
+  if (!asset) return art(name);
+  return `<raid-model data-model="${id}" data-animation="${animation}" role="img" aria-label="${asset.label}">
+    <img class="model-fallback" src="assets/pictures/${id}.png" alt=""><canvas aria-hidden="true"></canvas></raid-model>`;
 }

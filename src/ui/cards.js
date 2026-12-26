@@ -1,7 +1,7 @@
 // Deck building, the card book, the 3D model gallery and fusion.
 import { TYPE, fuse } from '../game/engine.js';
 import { state, save } from '../state.js';
-import { ASSETS, art, model } from './assets.js';
+import { ASSETS, art, cardArt, model } from './assets.js';
 import { esc, toast, typeIcon } from './dom.js';
 import { head, show } from './dialog.js';
 import { refreshHud } from './hud.js';
@@ -27,7 +27,7 @@ export function cardHTML(card, action, selected = false) {
     `<${tag} class="${classes.filter(Boolean).join(' ')}"${attributes}>` +
     `<span class="level">LV ${card.level}</span>` +
     (selected ? '<span class="selected-badge">✓</span>' : '') +
-    `<span class="card-art">${art(card.name, card.icon)}</span><b>${esc(card.name)}</b>` +
+    `<span class="card-art">${cardArt(card)}</span><b>${esc(card.name)}</b>` +
     `<span class="value">${values.join('')}</span>` +
     `<span class="card-description">${types.map((t) => EFFECTS[t]).join(' + ')}</span></${tag}>`
   );

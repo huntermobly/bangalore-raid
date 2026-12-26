@@ -1910,6 +1910,17 @@ nav b {
 .gamecard .card-art {
   min-height: 45px;
 }
+.mixed-art {
+  display: flex;
+  align-items: center;
+  width: 118%;
+}
+.mixed-art img {
+  width: 58%;
+}
+.mixed-art img + img {
+  margin-left: -16%;
+}
 .object-icon .asset-art {
   padding: 2px;
 }
