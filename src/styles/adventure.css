@@ -599,8 +599,7 @@ nav b {
   border: 1px solid #c8a14a;
 }
 .modal-backdrop {
-  background: #25173cb0;
-  backdrop-filter: blur(4px);
+  background: #25173cc4;
 }
 .dialog {
   background: #fcf5ff;
@@ -614,6 +613,13 @@ nav b {
 .dialog-head {
   border-bottom: 2px solid #e4d4f4;
   padding-bottom: 13px;
+}
+.dialog-head .sub {
+  margin-bottom: 0;
+}
+.dialog:focus,
+.tutorial:focus {
+  outline: none;
 }
 .dialog h2 {
   font-size: 28px;
@@ -907,7 +913,7 @@ nav b {
   color: #ded0f4;
   border-color: #554680;
 }
-.night .text-button {
+.night .sidebar .text-button {
   color: #dcc8ff;
 }
 .night .legend-attack {
@@ -932,6 +938,10 @@ nav b {
   --attack: #b52853;
   --shield: #2356ad;
   --heal: #157844;
+  --text: #2d244b;
+  --muted: #625579;
+  --border: #bcb0da;
+  --gold: #8d5400;
   color-scheme: light;
 }
 .night .object-row .legend-attack {

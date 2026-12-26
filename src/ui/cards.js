@@ -90,7 +90,7 @@ function gallery() {
   const tile = (a) =>
     `<button class="asset-tile" data-action="inspect-model" data-id="${a.id}">${art(a.id)}<b>${a.label}</b></button>`;
   show(
-    'book',
+    'gallery',
     head('3D asset collection', 'Select any model to turn it around and see its animation.') +
       groups
         .map(
@@ -108,7 +108,7 @@ function inspectModel(id) {
   const asset = ASSETS.find((a) => a.id === id);
   if (!asset) return;
   show(
-    'book',
+    'model',
     head(asset.label, 'Drag to rotate the 3D model.') +
       `<div class="model-inspect">${model(id)}</div>
       <p class="sub model-hint">Animated 3D asset · drag to rotate</p>

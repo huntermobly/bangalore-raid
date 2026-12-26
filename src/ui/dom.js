@@ -9,6 +9,17 @@ export const icon = (name) => `<svg class="ico" aria-hidden="true"><use href="#i
 const TYPE_ICONS = { attack: 'sword', shield: 'shield', heal: 'heart' };
 export const typeIcon = (type) => icon(TYPE_ICONS[type]);
 
+// Fills a box with new content. The keyboard focus stays on the same button if it is still there.
+export function refill(box, html) {
+  const { action, id } = box.contains(document.activeElement) ? document.activeElement.dataset : {};
+  box.innerHTML = html;
+  if (!action) return;
+  const same = [...box.querySelectorAll('[data-action]')].find(
+    (button) => button.dataset.action === action && button.dataset.id === id,
+  );
+  same?.focus({ preventScroll: true });
+}
+
 let toastTimer = 0;
 export function toast(message) {
   const box = $('#toast');

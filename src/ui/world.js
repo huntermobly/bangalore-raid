@@ -20,7 +20,7 @@ import { art, model } from './assets.js';
 import { EFFECTS } from './cards.js';
 import { drawCity, layout, tileAtPoint } from './city-view.js';
 import { close, dialog, head, show } from './dialog.js';
-import { $, esc, icon, toast, typeIcon } from './dom.js';
+import { $, icon, refill, toast, typeIcon } from './dom.js';
 import { refreshHud } from './hud.js';
 import { office } from './office.js';
 import { setWinHandler, startFight } from './raid.js';
@@ -226,12 +226,13 @@ function refreshWorld(force = false) {
   const key = [...nearest.map((l) => l.id), boss.id, boss.slainBy].join();
   if (key === shown && !force) return;
   shown = key;
-  $('#nearbyList').innerHTML =
+  refill(
+    $('#nearbyList'),
     nearest.map(lootRow).join('') ||
-    '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>';
-  $('#nearbyBoss').innerHTML = bossCard(boss);
-  $('#artPins').innerHTML =
-    nearest.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : '');
+      '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>',
+  );
+  refill($('#nearbyBoss'), bossCard(boss));
+  refill($('#artPins'), nearest.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : ''));
 }
 
 const typeOf = (item) => itemByName(item).type;

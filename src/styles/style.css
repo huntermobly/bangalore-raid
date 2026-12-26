@@ -547,7 +547,6 @@ nav b {
   position: absolute;
   inset: 0;
   background: #030809ba;
-  backdrop-filter: blur(7px);
 }
 .dialog {
   position: relative;

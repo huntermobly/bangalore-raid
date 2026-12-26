@@ -59,7 +59,7 @@ async function downloadPicture() {
 
 const confirmReset = () =>
   show(
-    'settings',
+    'reset',
     head(
       'Reset progress?',
       'This removes your collection, fusions and raid wins on this device. Your custom map is kept.',
