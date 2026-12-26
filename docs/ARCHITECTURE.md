@@ -1,73 +1,80 @@
-# Bangalore Raid developer guide
+# Architecture
 
-## Runtime and state
+The game is a static page made of ES modules. There is no framework, dependency or server code.
+`npm start` serves `src/` as it is. `npm run build` joins the modules into one classic script in `dist/`,
+so the page also opens from disk.
 
-The browser loads static ES modules from `src/index.html`. No application server
-or build tool is required. `app.js` binds the DOM controls and integrates
-`engine.js`, `tutorial.js`, `assets.js` and the local GLB renderer.
+```mermaid
+flowchart TD
+    APP[app.js] --> SCREENS[ui: raid, cards, office, settings, tutorial]
+    APP --> WORLD[ui/world.js: game loop, input, sidebar]
+    WORLD --> CITY[game/city.js: map, paths, bots, timing]
+    WORLD --> VIEW[ui/city-view.js: canvas]
+    SCREENS --> ENGINE[game/engine.js: cards and combat]
+    CITY --> ENGINE
+    CITY --> MAPS[game/maps.js or a custom map]
+    SCREENS --> STATE[(state.js: localStorage)]
+    WORLD --> STATE
+    SCREENS --> MODELS[ui/model-renderer.js: glTF on WebGL2]
+```
 
-Game progress is serialized to `localStorage` under `blr-raid-v1`.
-This includes deck IDs, collected virtual items, fusions, wins, reward state,
-tutorial progress, world mode, graphics preference and the user's publishable
-Mappls key. Active raid state survives reloads. This data is browser-local,
-not synchronized or authoritative. Clearing site data resets it.
+`src/game/` never touches the browser. That is what lets the tests run hours of play in a second.
 
 ## Combat engine
 
-The engine exports card metadata, boss definitions, card creation, fusion, deck
-eligibility, shuffled battle creation and turn resolution. The core rules are
-deliberately independent of the DOM; test the rules with Node's built-in test
-runner. The UI updates stable health meters and card selections in place, and
-disables duplicate/invalid turn resolution.
+`engine.js` holds the cards, fusion recipes, bosses and turn rules. A battle is a plain object, so an
+unfinished raid can be saved and resumed.
 
-```mermaid
-sequenceDiagram
-    participant P as Player
-    participant U as Raid UI
-    participant E as Combat engine
-    P->>U: Select any two of four cards
-    U->>E: Resolve selected unique IDs
-    E->>E: Calculate effects and match bonus
-    E->>E: Heal, attack, then mitigate boss hit
-    E-->>U: Health, turn log and outcome
-    U->>U: Persist and animate
-    alt Boss defeated
-        U-->>P: Victory / claim reward
-    else Player defeated
-        U-->>P: Defeat / retry
-    else Still in combat
-        U-->>P: New hand and next intent
-    end
-```
+- `newBattle(deck, boss, rng)` shuffles eight different cards and draws four.
+- `resolve(battle, ids, rng)` plays two of them: heal and attack, then the boss's move minus the shield.
+- `autoPick(battle)` chooses a sensible pair. The **Pick for me** button and the bots both use it.
 
-## Mapping integration
+`rng` defaults to `Math.random`. Tests pass a seeded generator, which makes a whole city repeatable.
 
-- Offline/illustrated mode is the fallback and works without Mappls credentials.
-- ImmersiveView creates the true WebGL 3D scene. Maps GL supplies the flat/tilted
-  view and traffic layer. Both use a single collision-aware screen-space marker
-  compositor driven by projected virtual coordinates.
-- A token invalidates stale asynchronous map connections when modes change.
-- Vehicle agents follow available Mappls route geometry and are explicitly
-  simulated, not representations of tracked real-world vehicles.
-- Do not commit API keys or use secret server credentials in the client.
-- The vendor files are compiled, third-party dependencies; preserve their
-  accompanying notices. See the repository's third-party notices.
+## The city
 
-## Art and model rendering
+`createCity(map)` builds the state and `tickCity(city)` moves it forward by half a second. Each tick
+returns a list of events, such as `loot`, `raid-start`, `raid`, `boss-return` or `arrive-boss`. The screens react to
+those events and never change bots, loot timing or bosses themselves.
 
-The supplied model inventory consists of 39 textured glTF binary models and their
-matching transparent 512px PNG renders. The lightweight renderer is used in
-model previews and battles. Correctly shaded PNGs are used in the map overlay
-to avoid overloading the Mappls renderer or creating overlapping WebGL contexts.
-See `src/assets/README.txt` for axis/scale, texture filters and animation notes.
+A bot takes one decision at a time:
 
-## Extending the project
+1. Finish the raid it is in, one combat turn per tick.
+2. Rest for a moment after loot or a raid, so that players can compete.
+3. Head for the nearest boss it may raid, first one it has not beaten, then a rematch.
+4. Otherwise head for the nearest loot that no other bot is after.
 
-1. Add card metadata in the combat engine and map its visual assets in
-   `assets.js`.
-2. Keep boss patterns and combat state deterministic enough for regression tests.
-3. Treat map markers as virtual game objects; introduce real-world location
-   verification and consent separately.
-4. Use a server-authoritative backend before introducing shared inventories,
-   account sync or multiplayer raids.
-5. Check both illustrated and live map modes, desktop and mobile, before PRs.
+Bots fuse spare cards, field their eight strongest, and get one reward card for a first win, like the
+player. If somebody else beats the boss first, the raid ends without a win.
+
+The timing constants at the top of `city.js` set the balance. After changing them, run the tests: they
+play three one-hour games and fail if raids dry up or a boss becomes unbeatable.
+
+## Drawing
+
+`world.js` ticks the city twice a second and draws on every animation frame, sliding everyone between
+their last two tiles. The ground is painted once per tile size and lighting, then reused. When the whole
+map does not fit, the camera follows the player.
+
+`drawMapSheet` draws a map with coordinates for `map.png`.
+
+## Saved state
+
+`localStorage` key `blr-raid-v1` holds cards, deck, counters, beaten bosses, daily rewards, an unfinished
+raid, tutorial progress, display choices and any custom map. Positions of bots and loot are not saved: a
+reload starts a new round on the same map.
+
+## Adding things
+
+- **A card:** add it to `BASIC` in `engine.js` and its art to `ui/assets.js`.
+- **A boss:** add it to `BOSSES`, give it art, and place it in `maps.js`.
+- **A world rule:** put it in `city.js` with a test. Report it to the screens as an event.
+- **Shared or multiplayer play** would need a server that owns the state. Today the browser is trusted.
+
+## Tests
+
+| File | Covers |
+| --- | --- |
+| `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion |
+| `city.test.mjs` | Map checks, paths, loot, bosses, bot rules, hour-long seeded games |
+| `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, documented maps, the build |
