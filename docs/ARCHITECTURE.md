@@ -7,7 +7,7 @@ so the page also opens from disk.
 ```mermaid
 flowchart TD
     APP[app.js] --> LOGIN[ui/login.js: sign up and log in]
-    LOGIN --> ACCOUNTS[(accounts.js: IndexedDB)]
+    LOGIN --> ACCOUNTS[accounts.js: names and passwords]
     APP --> SCREENS[ui: raid, cards, office, settings, tutorial]
     APP --> WORLD[ui/world.js: game loop, input, sidebar]
     WORLD --> CITY[game/city.js: map, paths, bots, timing]
@@ -15,8 +15,10 @@ flowchart TD
     SCREENS --> ENGINE[game/engine.js: cards and combat]
     CITY --> ENGINE
     WORLD --> MAPS[game/maps.js or a custom map]
-    SCREENS --> STATE[(state.js: localStorage)]
+    SCREENS --> STATE[state.js: what the player has]
     WORLD --> STATE
+    ACCOUNTS --> DB[(database.js: IndexedDB)]
+    STATE --> DB
     SCREENS --> MODELS[ui/model-renderer.js: glTF on WebGL2]
 ```
 
@@ -76,23 +78,29 @@ When the whole map does not fit, the camera follows the player.
 
 The login page covers the game, and the city starts only once a player is in.
 
-`accounts.js` keeps one record per player in the IndexedDB database `bangalore-raid`. Its key is the
-username in lower case, so the database itself refuses a second "Raju" or "raju", even when two tabs sign
-up at the same moment. The password goes through PBKDF2 with 600,000 rounds and a random salt, and only
+`accounts.js` keeps one record per player in the table `accounts` of the database. Its key is the username in
+lower case, so the database itself refuses a second "Raju" or "raju", even when two tabs sign up at the
+same moment. The password goes through PBKDF2 with 600,000 rounds and a random salt, and only
 the result is stored. The number of rounds is part of the record, so it can be raised for new players.
 
 `sessionStorage` remembers who plays in a tab. A reload keeps them in, and a new visit asks again. If the
-browser blocks storage, accounts live in memory until the page closes, and the page says so.
+browser blocks storage, accounts and progress live in memory until the page closes, and the page says so.
 
 All of this runs in the player's own browser. It keeps the players on one computer apart, but it cannot
 stop somebody who opens the developer tools. Real protection would need a server.
 
 ## Saved state
 
-`localStorage` holds one key per player: `blr-raid-v1-` and the player's id. It keeps cards, deck, counters,
-XP, beaten bosses, daily rewards, an unfinished raid, tutorial progress, display choices and any custom map.
-Positions of bots and loot are not saved: a reload starts a new round on the same map. Progress from before
-there were accounts is under `blr-raid-v1` until the first new player takes it over.
+`database.js` opens the IndexedDB database `bangalore-raid`. Its table `progress` has one record per player,
+under the id of their account. The record holds everything in `state`: cards, deck, counters, XP, beaten
+bosses, daily rewards, an unfinished raid, tutorial progress, display choices and any custom map. Positions
+of bots and loot are not saved: a reload starts a new round on the same map.
+
+`openProgress` loads the record when a player logs in, before the game opens. `save()` writes it after every
+change, and tells the player's other tabs, which then start again from the newer progress.
+
+Older versions kept progress in `localStorage`, under `blr-raid-v1` and the player's id. It moves into the
+database at the first login. Progress from before there were accounts goes to the first new player.
 
 ## Adding things
 
@@ -108,5 +116,5 @@ there were accounts is under `blr-raid-v1` until the first new player takes it o
 | --- | --- |
 | `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion, XP and levels |
 | `city.test.mjs` | Map checks, paths, loot, bosses, bot rules, hour-long seeded games |
-| `accounts.test.mjs` | Unique names, password checks and hashes, separate progress for every player |
+| `accounts.test.mjs` | Unique names, password checks and hashes, a record for every player, progress from older versions |
 | `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, all pictures and models, documented maps, the build |

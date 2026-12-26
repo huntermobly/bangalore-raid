@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BANGALORE_BLOCK } from '../src/game/maps.js';
-import { BOSSES, bossById, makeCard, starter } from '../src/game/engine.js';
+import { BOSSES, bossById, makeCard } from '../src/game/engine.js';
 import * as City from '../src/game/city.js';
 
 const { parseMap, createCity, findPath, tickCity, stepPlayer, markSlain, canRaid } = City;
@@ -203,9 +203,10 @@ test('a bot that is beaten to a boss is late, not defeated', () => {
 
 test('Silk Board Jam needs four other wins and a level 2-3 deck', () => {
   const blackout = bossById('blackout');
-  const strong = [3, 3, 3, 3, 2, 2, 2, 2].map((level) => makeCard('Pen', level));
+  const pens = (...levels) => levels.map((level) => makeCard('Pen', level));
+  const strong = pens(3, 3, 3, 3, 2, 2, 2, 2);
   const beaten = Object.fromEntries(FOUR.map((id) => [id, true]));
-  assert.equal(canRaid({ deck: starter(), defeated: beaten }, blackout), false);
+  assert.equal(canRaid({ deck: pens(3, 3, 3, 2, 2, 2, 2, 2), defeated: beaten }, blackout), false);
   assert.equal(canRaid({ deck: strong, defeated: { ...beaten, roast: false } }, blackout), false);
   assert.equal(canRaid({ deck: strong, defeated: beaten }, blackout), true);
 });

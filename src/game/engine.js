@@ -110,10 +110,11 @@ export function makeCard(name, level = 1) {
   const { type } = itemByName(name);
   return { id: crypto.randomUUID(), name, level, values: { [type]: POWER[type][level] } };
 }
-export const starter = () =>
-  ['Pen', 'Pencil', 'Scissors', 'Pen', 'Glass', 'Mug', 'Notebook', 'Water bottle'].map((name) =>
-    makeCard(name),
-  );
+// The six cards of a new player: the two from the lesson, and four more. A raid takes eight.
+export const starter = () => [
+  fuse(makeCard('Pen'), makeCard('Pencil')),
+  ...['Filter coffee', 'Scissors', 'Pen', 'Glass', 'Notebook'].map((name) => makeCard(name)),
+];
 
 // The types a group of cards has, always in the same order.
 export const typesOf = (cards) =>

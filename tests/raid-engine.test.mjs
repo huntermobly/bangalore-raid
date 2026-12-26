@@ -16,7 +16,9 @@ import {
 } from '../src/game/engine.js';
 
 const boss = BOSSES[1];
-const cards = starter();
+const cards = ['Pen', 'Pencil', 'Scissors', 'Pen', 'Glass', 'Mug', 'Notebook', 'Water bottle'].map((name) =>
+  makeCard(name),
+);
 const attack = cards.filter((c) => c.values.attack);
 const shield = cards.filter((c) => c.values.shield);
 const playFirstTwo = (battle) =>
@@ -30,6 +32,13 @@ const battleWith = (changes) => Object.assign(newBattle(cards, boss), changes);
 test('deck eligibility rejects duplicates', () => {
   assert.equal(eligible(cards, boss), true);
   assert.equal(eligible(Array(8).fill(cards[0]), boss), false);
+});
+
+test('a new player has six cards, and can raid once they have found two more', () => {
+  const six = starter();
+  assert.equal(six.length, 6);
+  assert.equal(eligible(six, boss), false);
+  assert.equal(eligible([...six, makeCard('Mug'), makeCard('Kulfi')], boss), true);
 });
 
 test('two matching cards add +2 and attack before boss', () => {
@@ -80,7 +89,7 @@ test('a raid that nobody can win ends', () => {
   assert.deepEqual([b.result, b.turn, b.hp], ['lose', 40, 20]);
 });
 
-test('starter fusion produces Twin Quill and same-level attack value', () => {
+test('a pen and a pencil make Twin Quill, with the attack of its level', () => {
   const { name, level, values } = fuse(makeCard('Pen'), makeCard('Pencil'));
   assert.deepEqual({ name, level, values }, { name: 'Twin Quill', level: 2, values: { attack: 7 } });
 });

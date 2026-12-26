@@ -1,5 +1,5 @@
 // Entry point: connects the page's buttons, keys and saved progress to the screens and the city.
-import { state, followOtherTabs, openProgress, resetProgress, setSaveWarning } from './state.js';
+import { state, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
 import { actions as cardActions, clearFusion } from './ui/cards.js';
 import { close, dialog } from './ui/dialog.js';
 import { $ } from './ui/dom.js';
@@ -74,8 +74,7 @@ addEventListener('blur', releaseAll);
 setSaveWarning(() => {
   $('#saveNote').textContent = 'Progress is not being saved: this browser’s storage is full or blocked.';
 });
-startLogin((playerId) => {
-  openProgress(playerId);
+startLogin(() => {
   followOtherTabs();
   refreshHud();
   startWorld();

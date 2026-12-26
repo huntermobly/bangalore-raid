@@ -1,7 +1,5 @@
-// Player accounts. They are stored in a database inside this browser (IndexedDB) and never leave it.
+// Player accounts. They are stored in this browser (see database.js) and never leave it.
 // A password is kept only as a salted hash, so nobody can read it back.
-const DATABASE = 'bangalore-raid';
-const TABLE = 'accounts';
 const ROUNDS = 600_000; // of PBKDF2: they make every guess at a password slow
 
 export const NAME_RULE = '3 to 16 letters, numbers, _ or -';
@@ -25,7 +23,7 @@ async function hashOf(password, salt, rounds) {
 
 // Signing up and logging in both answer with the account, or with the problem and the field it is in.
 export function createAccounts(store) {
-  const find = (name) => store.get(keyOf(name));
+  const find = (name) => store.get('accounts', keyOf(name));
 
   async function nameProblem(name) {
     if (!isName(name)) return NAME_RULE;
@@ -40,7 +38,8 @@ export function createAccounts(store) {
     const hash = await hashOf(password, salt, ROUNDS);
     const account = { key: keyOf(name), name: tidy(name), id: crypto.randomUUID(), salt, rounds: ROUNDS, hash };
     // The database refuses a second account with the same key, even if two tabs sign up at once.
-    return (await store.add(account)) ? { account } : { field: 'username', problem: TAKEN };
+    const isNew = await store.add('accounts', account);
+    return isNew ? { account } : { field: 'username', problem: TAKEN };
   }
 
   async function logIn(name, password) {
@@ -52,57 +51,4 @@ export function createAccounts(store) {
   }
 
   return { find, nameProblem, signUp, logIn };
-}
-
-// ---- Where the accounts are kept -------------------------------------------
-
-// Opens the database, makes one request, and answers when the result is safely stored.
-function visit(mode, request) {
-  return new Promise((resolve, reject) => {
-    const opening = indexedDB.open(DATABASE, 1);
-    opening.onupgradeneeded = () => opening.result.createObjectStore(TABLE, { keyPath: 'key' });
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const visited = opening.result.transaction(TABLE, mode);
-      const asked = request(visited.objectStore(TABLE));
-      visited.oncomplete = () => resolve(asked.result);
-      visited.onabort = () => reject(visited.error);
-      opening.result.close(); // happens once the request is finished
-    };
-  });
-}
-
-const database = {
-  lasting: true,
-  count: () => visit('readonly', (table) => table.count()),
-  get: (key) => visit('readonly', (table) => table.get(key)),
-  add: (account) =>
-    visit('readwrite', (table) => table.add(account)).then(
-      () => true,
-      (error) => {
-        if (error.name === 'ConstraintError') return false; // the key exists
-        throw error;
-      },
-    ),
-};
-
-// The same as the database, but gone when the page closes.
-export function memoryStore() {
-  const table = new Map();
-  return {
-    lasting: false,
-    count: async () => table.size,
-    get: async (key) => table.get(key),
-    add: async (account) => !table.has(account.key) && Boolean(table.set(account.key, account)),
-  };
-}
-
-// A browser that blocks storage can still play: its accounts last until the page closes.
-export async function openStore() {
-  try {
-    await database.count();
-    return database;
-  } catch {
-    return memoryStore();
-  }
 }

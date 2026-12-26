@@ -1,8 +1,12 @@
-// The saved progress of the player who is logged in. It lives only in this browser's local storage.
+// Everything the player who is logged in has: cards, XP, the raid they are in, their map and settings.
+// The database keeps one record of it per player.
 import { DECK_SIZE, TYPES, makeCard, starter, typesOf } from './game/engine.js';
 
-const EARLY_KEY = 'blr-raid-v1'; // where progress was kept before there were accounts
-let storageKey = '';
+const EARLY_KEY = 'blr-raid-v1'; // where local storage kept progress in older versions
+let store = null;
+let player = ''; // the id of their account
+let stored = ''; // what the database has of the state, as text
+let otherTabs = null;
 
 function freshState() {
   const cards = starter();
@@ -31,23 +35,9 @@ const renewed = ({ id, name, level, values }) => ({
   values,
 });
 
-function readSaved() {
-  try {
-    const early = localStorage.getItem(EARLY_KEY);
-    // The first player without progress of their own takes over the early one.
-    if (early && !localStorage.getItem(storageKey)) {
-      localStorage.setItem(storageKey, early);
-      localStorage.removeItem(EARLY_KEY);
-    }
-    return JSON.parse(localStorage.getItem(storageKey));
-  } catch {
-    return null;
-  }
-}
-
-function loadState() {
-  const saved = readSaved();
-  if (!saved || !Array.isArray(saved.cards)) return freshState();
+// Fills in what a save does not have, and drops what is no longer used.
+function completed(saved) {
+  if (!Array.isArray(saved?.cards)) return freshState();
   const owned = new Set(saved.cards.map((c) => c.id));
   const deck = Array.isArray(saved.deck) ? saved.deck : saved.cards.map((c) => c.id);
   const loaded = {
@@ -70,21 +60,46 @@ function replaceState(next) {
   Object.assign(state, next);
 }
 
-// Every player has their own progress. It is loaded once, right after they log in.
-export function openProgress(playerId) {
-  storageKey = `${EARLY_KEY}-${playerId}`;
-  replaceState(loadState());
-}
-
 let onSaveFailed = () => {};
 export const setSaveWarning = (handler) => (onSaveFailed = handler);
 
-export function save() {
+const write = () => store.put('progress', { player, state });
+
+// Progress of an older version: this player's own, or for the first player without any, the progress
+// from before there were accounts.
+function readEarly() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    const key = [`${EARLY_KEY}-${player}`, EARLY_KEY].find((name) => localStorage.getItem(name));
+    return key ? { key, state: JSON.parse(localStorage.getItem(key)) } : null;
+  } catch {
+    return null; // storage is blocked, or the text is damaged
+  }
+}
+
+// Loads the progress of a player who logs in. From then on, `state` is theirs.
+export async function openProgress(openedStore, playerId) {
+  store = openedStore;
+  player = playerId;
+  const record = await store.get('progress', player);
+  const early = record ? null : readEarly();
+  replaceState(completed((record || early)?.state));
+  stored = JSON.stringify(state);
+  if (!store.lasting) return onSaveFailed();
+  if (record) return;
+  try {
+    await write(); // the first record of this player
+    if (early) localStorage.removeItem(early.key); // only now that the database has it
   } catch {
     onSaveFailed();
   }
+}
+
+// Call this after every change.
+export function save() {
+  const now = JSON.stringify(state);
+  if (now === stored) return;
+  stored = now;
+  write().then(() => otherTabs?.postMessage(player), onSaveFailed);
 }
 
 // When another tab saves newer progress, start again from it. Otherwise this tab would later write
@@ -94,10 +109,11 @@ export function followOtherTabs() {
   const catchUp = () => {
     if (outdated && !document.hidden) location.reload();
   };
-  addEventListener('storage', (e) => {
-    outdated ||= e.key === storageKey;
+  otherTabs = new BroadcastChannel('bangalore-raid');
+  otherTabs.onmessage = ({ data }) => {
+    outdated ||= data === player;
     catchUp();
-  });
+  };
   document.addEventListener('visibilitychange', catchUp);
 }
 

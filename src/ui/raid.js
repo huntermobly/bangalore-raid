@@ -1,6 +1,7 @@
 // The boss list, the raid screen, and raid results.
 import {
   BOSSES,
+  DECK_SIZE,
   MAX_HP,
   TYPES,
   autoPick,
@@ -58,6 +59,8 @@ function obstacle(boss, again) {
     return { reason: 'needs four other boss victories.', help: bossList };
   }
   if (eligible(currentDeck(), boss)) return null;
+  const missing = DECK_SIZE - state.cards.length;
+  if (missing > 0) return { reason: `needs 8 cards. Collect ${missing} more on the map.`, help: close };
   const [level2, level3] = boss.need;
   let cards = '8 cards';
   if (level2) cards = `${level2} LVL 2+ cards`;

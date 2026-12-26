@@ -1,11 +1,12 @@
 // Player accounts: names, passwords, and separate progress for every player.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NAME_RULE, PASSWORD_RULE, TAKEN, createAccounts, memoryStore } from '../src/accounts.js';
+import { NAME_RULE, PASSWORD_RULE, TAKEN, createAccounts } from '../src/accounts.js';
+import { memoryStore } from '../src/database.js';
 
 const PASSWORD = 'filter coffee';
 
-// state.js keeps progress in the browser's local storage. This stands in for it.
+// Older versions kept progress in the browser's local storage. This stands in for it.
 const saved = new Map();
 Object.defineProperty(globalThis, 'localStorage', {
   value: {
@@ -14,7 +15,7 @@ Object.defineProperty(globalThis, 'localStorage', {
     removeItem: (key) => saved.delete(key),
   },
 });
-const { state, openProgress, resetProgress, save } = await import('../src/state.js');
+const { state, addCard, openProgress, resetProgress, save, setSaveWarning } = await import('../src/state.js');
 
 test('a username belongs to one player, however it is typed', async () => {
   const accounts = createAccounts(memoryStore());
@@ -33,7 +34,7 @@ test('two sign-ups for one name at the same moment make one account', async () =
   const answers = await Promise.all([signUp('Priya', PASSWORD), signUp('priya', 'another password')]);
   assert.equal(answers.filter(({ account }) => account).length, 1);
   assert.equal(answers.filter(({ problem }) => problem === TAKEN).length, 1);
-  assert.equal(await store.count(), 1);
+  assert.equal(await store.count('accounts'), 1);
 });
 
 test('names and passwords follow their rules', async () => {
@@ -46,7 +47,7 @@ test('names and passwords follow their rules', async () => {
     assert.equal(await nameProblem(name), NAME_RULE, name);
   }
   assert.deepEqual(await signUp('Raju', '1234567'), { field: 'password', problem: PASSWORD_RULE });
-  assert.equal(await store.count(), 0);
+  assert.equal(await store.count('accounts'), 0);
 });
 
 test('only the right password logs a player in', async () => {
@@ -68,31 +69,69 @@ test('a password is stored only as a salted hash', async () => {
   assert.notDeepEqual(first.account.hash, second.account.hash);
 });
 
-test('every player has their own progress', () => {
-  openProgress('raju');
-  state.wins = 3;
-  state.customMap = { name: 'My block' };
+test('all progress of a player is in one record of their own', async () => {
+  const store = memoryStore();
+  await openProgress(store, 'raju');
+  Object.assign(state, { wins: 3, xp: 75, activeRaid: { turn: 2 }, customMap: { name: 'My block' } });
+  addCard('Mug');
   save();
-  openProgress('priya');
-  assert.deepEqual([state.wins, state.customMap, state.cards.length], [0, undefined, 8]);
-  save();
+  assert.deepEqual(await store.get('progress', 'raju'), { player: 'raju', state });
+
+  await openProgress(store, 'priya');
+  const { wins, xp, activeRaid, customMap, cards } = state;
+  assert.deepEqual([wins, xp, activeRaid, customMap, cards.length], [0, 0, undefined, undefined, 6]);
   resetProgress();
-  openProgress('raju');
-  assert.deepEqual([state.wins, state.customMap.name], [3, 'My block']);
+  await openProgress(store, 'raju');
+  assert.deepEqual([state.wins, state.xp, state.customMap.name, state.cards.length], [3, 75, 'My block', 7]);
+  assert.equal(await store.count('progress'), 2);
 });
 
-test('progress from before there were accounts goes to the first new player', () => {
-  saved.clear();
-  openProgress('raju');
+test('only a change is written to the database', async () => {
+  const store = memoryStore();
+  let writes = 0;
+  const put = (...record) => {
+    writes++;
+    return store.put(...record);
+  };
+  await openProgress({ ...store, put, lasting: true }, 'raju');
   save();
-  const [ownKey] = saved.keys();
+  assert.equal(writes, 1, 'the first record');
+  state.wins++;
+  save();
+  save();
+  assert.equal(writes, 2);
+});
+
+test('progress that older versions kept in local storage moves into the database', async () => {
+  const store = { ...memoryStore(), lasting: true };
+  await openProgress(store, 'raju');
   const { xp, ...early } = state; // XP came later than the first saves
-  saved.set('blr-raid-v1', JSON.stringify({ ...early, wins: 7 }));
-  openProgress('raju');
+  saved.set('blr-raid-v1', JSON.stringify({ ...early, wins: 7 })); // from before there were accounts
+  saved.set('blr-raid-v1-asha', JSON.stringify({ ...early, wins: 4 })); // from the first version with them
+
+  await openProgress(store, 'raju');
   assert.equal(state.wins, 0, 'a player with progress keeps their own');
-  openProgress('priya');
-  assert.deepEqual([state.wins, state.xp], [7, 0]);
-  openProgress('asha');
+  await openProgress(store, 'asha');
+  assert.equal(state.wins, 4);
+  await openProgress(store, 'priya');
+  assert.deepEqual([state.wins, state.xp], [7, 0], 'the first new player gets the oldest progress');
+  assert.equal(saved.size, 0);
+  await openProgress(store, 'kiran');
   assert.equal(state.wins, 0, 'nobody else gets it again');
-  assert.ok(saved.has(ownKey) && !saved.has('blr-raid-v1'));
+  await openProgress(store, 'priya');
+  assert.equal(state.wins, 7);
+});
+
+test('progress stays in local storage while the database cannot take it', async () => {
+  let warnings = 0;
+  setSaveWarning(() => warnings++);
+  const early = JSON.stringify({ cards: [], wins: 7 });
+  saved.set('blr-raid-v1', early);
+  const full = async () => {
+    throw Error('the disk is full');
+  };
+  await openProgress({ ...memoryStore(), lasting: true, put: full }, 'raju');
+  assert.deepEqual([state.wins, warnings, saved.get('blr-raid-v1')], [7, 1, early]);
+  await openProgress(memoryStore(), 'raju');
+  assert.deepEqual([state.wins, warnings, saved.get('blr-raid-v1')], [7, 2, early], 'nor can memory');
 });

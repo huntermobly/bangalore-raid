@@ -1,6 +1,6 @@
 // The first-visit lesson: ten short, scripted steps. It never touches a real raid.
 import { BOSSES, MAX_HP, TYPES, fuse, makeCard, pairValues } from '../game/engine.js';
-import { state, save, addCard } from '../state.js';
+import { state, save } from '../state.js';
 import { art, model } from './assets.js';
 import { cardHTML, markSelected } from './cards.js';
 import { close } from './dialog.js';
@@ -104,31 +104,12 @@ function leave(completed) {
   root.replaceChildren();
   $('#app').inert = false;
   if (!state.tutorialDone) {
-    giveCards();
-    toast(
-      completed
-        ? 'Training complete! Twin Quill and Filter coffee added.'
-        : 'Welcome to Bangalore! Your starter cards are ready.',
-    );
+    const greeting = completed ? 'Training complete' : 'Welcome to Bangalore';
+    toast(`${greeting}! Your first ${state.cards.length} cards are ready.`);
   } else if (completed) toast('Training complete!');
   state.tutorialDone = true;
   delete state.tutorial;
   refreshHud();
-}
-
-function giveCards() {
-  const quill = twinQuill();
-  state.cards.push(quill);
-  const coffee = addCard('Filter coffee');
-  // A player who has not touched their deck yet gets the new cards swapped in.
-  if (state.wins || state.fusions || state.collected || state.deck.length !== 8) return;
-  for (const [type, card] of [
-    ['attack', quill],
-    ['heal', coffee],
-  ]) {
-    const slot = state.deck.findIndex((id) => state.cards.find((c) => c.id === id)?.values[type]);
-    if (slot >= 0) state.deck[slot] = card.id;
-  }
 }
 
 // ---- Scenes ----------------------------------------------------------------

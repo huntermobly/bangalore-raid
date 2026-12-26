@@ -49,9 +49,10 @@ The game is plain JavaScript, with no framework, game engine or 3D library. Thes
 | [Combat engine](src/game/engine.js) | Holds 21 items, 13 fusion recipes, five bosses and the turn rules. A raid is plain data, so an unfinished one survives a page reload |
 | [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
 | [3D model viewer](src/ui/model-renderer.js) | Reads glTF files and draws them with its own WebGL2 shaders, matrix maths and animation |
-| [Player accounts](src/accounts.js) | Keep every username unique and every password as a salted hash, in a database inside the browser |
+| [Player accounts](src/accounts.js) | Keep every username unique and every password as a salted hash |
+| [Local database](src/database.js) | Keeps the accounts, and everything each player has, inside the browser |
 | [Map checker](src/game/city.js) | Refuses a custom map with mistakes or unreachable loot and bosses, and says what to fix |
-| [Build](scripts/build.mjs) | Joins 19 modules into one script, so the game also opens with a double-click |
+| [Build](scripts/build.mjs) | Joins 20 modules into one script, so the game also opens with a double-click |
 
 The rules in `src/game/` never touch the browser, so a test can play an hour of the game in under a
 second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work together.
@@ -82,17 +83,20 @@ flowchart TD
 
 1. **Walk** the city: click or tap a road, or hold an arrow key or WASD. Drag to look around, scroll or
    pinch to zoom.
-2. **Collect** everyday items by walking over them. Each becomes a card. The three rooms of the **Office**
-   hold more, and they refill every ten minutes.
+2. **Collect** everyday items by walking over them. Each becomes a card. You start with six, and a raid
+   takes eight. The three rooms of the **Office** hold more items, and they refill every ten minutes.
 3. **Fuse** two cards of the same level into a stronger one.
 4. **Build** a deck of exactly eight cards, or let the game pick your strongest ones.
 5. **Raid** a boss by stopping on its tile. Draw four cards, play two, and act before the boss does. It
    shows its next move, so you can block in time.
 6. **Win** a reward card and XP, and beat all four street bosses to unlock The Silk Board Jam.
 
-Every player signs up with a username and has their own cards, wins and city. A short lesson teaches the
-rules first, with instructions in English, Kannada or Hindi. You can skip it, and the **?** button plays it
-again. To change players, log out in **Settings**.
+Every player signs up with a username. Everything they have is saved under their account in the browser's
+own database: cards, deck, XP, wins, an unfinished raid, their map and their settings. To change players,
+log out in **Settings**.
+
+A short lesson teaches the rules first, with instructions in English, Kannada or Hindi. You can skip it, and
+the **?** button plays it again.
 
 ### A raid, turn by turn
 
@@ -200,8 +204,8 @@ for every field.
 
 Everything the game needs is in this repository. It has no map service, API key, online account, tracker or
 npm dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
-training AI models or anything else. Accounts, progress and custom maps stay in your browser, and the game
-tells you if the browser cannot save them.
+training AI models or anything else. Accounts, progress and custom maps stay in your browser's database, and
+the game tells you if the browser cannot save them.
 
 The login keeps the players on one computer apart. It cannot stop somebody who opens the browser's
 developer tools, and nobody can recover a lost password.
@@ -222,7 +226,7 @@ The suite takes a few seconds and covers:
 - **City:** map checks, shortest paths, walking, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.
-- **Accounts:** unique usernames, password checks and hashes, and separate progress for every player.
+- **Accounts:** unique usernames, password checks and hashes, and a record of their own for every player.
 - **Offline rules:** no outside addresses, no dependencies, a picture for every card and boss, working
   sample maps and a valid build.
 

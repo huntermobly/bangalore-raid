@@ -1,5 +1,7 @@
 // The login page: sign up and log in side by side. The game starts once a player is in.
-import { NAME_RULE, PASSWORD_RULE, createAccounts, openStore } from '../accounts.js';
+import { NAME_RULE, PASSWORD_RULE, createAccounts } from '../accounts.js';
+import { openStore } from '../database.js';
+import { openProgress } from '../state.js';
 import { $ } from './dom.js';
 
 const SESSION_KEY = 'blr-raid-player'; // who plays in this tab: kept on a reload, forgotten when it closes
@@ -8,6 +10,7 @@ const CHECK_AFTER_MS = 250; // how long typing must pause before the name is loo
 export const login = { open: true, name: '' };
 
 const root = $('#login');
+let store = null;
 let accounts = null;
 let startGame = null;
 let typingTimer = 0;
@@ -29,23 +32,26 @@ function remembered() {
 
 export async function startLogin(onEnter) {
   startGame = onEnter;
-  const store = await openStore();
+  store = await openStore();
   accounts = createAccounts(store);
   const player = await accounts.find(remembered());
-  if (player) return enter(player);
+  if (player) {
+    await openProgress(store, player.id);
+    return enter(player);
+  }
   root.innerHTML = page(store.lasting);
   const [first, second] = root.querySelectorAll('[name="username"]');
   // On a touch screen the focus would open the keyboard over the page.
-  if (!matchMedia('(pointer: coarse)').matches) ((await store.count()) ? second : first).focus();
+  if (!matchMedia('(pointer: coarse)').matches) ((await store.count('accounts')) ? second : first).focus();
 }
 
-function enter({ id, name }) {
+function enter({ name }) {
   remember(name);
   Object.assign(login, { open: false, name });
   root.hidden = true;
   root.replaceChildren(); // also forgets the typed password
   $('#app').inert = false;
-  startGame(id);
+  startGame();
 }
 
 function logOut() {
@@ -72,7 +78,7 @@ const form = (id, title, intro, nameNote, passwordNote, passwordKind) => `
   </form>`;
 
 function page(lasting) {
-  let note = 'Your account stays in this browser. Nobody can recover a lost password.';
+  let note = 'Your account and progress stay in this browser. Nobody can recover a lost password.';
   if (!lasting) note = 'This browser blocks storage. Your account and progress end when you close the page.';
   const forms =
     form('sign-up', 'Sign up', 'New here? Pick a name and password.', NAME_RULE, PASSWORD_RULE, 'new-password') +
@@ -112,9 +118,13 @@ async function submit(id, ask) {
   const button = $(`#${id} .primary`);
   clearTimeout(typingTimer);
   button.disabled = true;
-  const { account, field, problem } = await ask(elements.username.value, elements.password.value).catch(
-    (error) => ({ field: 'password', problem: `That did not work: ${error.message}` }),
-  );
+  let account, field, problem;
+  try {
+    ({ account, field, problem } = await ask(elements.username.value, elements.password.value));
+    if (account) await openProgress(store, account.id);
+  } catch (error) {
+    [account, field, problem] = [null, 'password', `That did not work: ${error.message}`];
+  }
   button.disabled = false;
   if (account) return enter(account);
   setNote(elements[field], problem, 'bad');
