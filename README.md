@@ -69,13 +69,13 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 </table>
 
 ```mermaid
-flowchart LR
+flowchart TD
     WALK[Walk the city] --> LOOT[Collect loot]
+    BOTS([Bot raiders]) -. race you .-> LOOT
     LOOT --> FUSE[Fuse cards]
-    FUSE --> DECK[Build a deck<br>of 8 cards]
+    FUSE --> DECK[Build a deck of 8 cards]
     DECK --> RAID[Raid a boss]
     RAID -- reward card --> FUSE
-    BOTS([Bot raiders]) -. race you .-> LOOT
     BOTS -. race you .-> RAID
 ```
 
@@ -95,12 +95,12 @@ can skip it, and the **?** button plays it again.
 ### A raid, turn by turn
 
 ```mermaid
-flowchart LR
-    DRAW[Draw 4 cards,<br>play 2] --> YOU[You heal<br>and attack]
-    YOU --> BOSS[The boss hits,<br>minus your shield]
-    BOSS -- next turn --> DRAW
+flowchart TD
+    DRAW[Draw 4 cards, play 2] --> YOU[You heal and attack]
     YOU -- boss at 0 HP --> WIN([You win])
+    YOU --> BOSS[The boss hits, minus your shield]
     BOSS -- you at 0 HP --> LOSS([You lose])
+    BOSS -- next turn --> DRAW
 ```
 
 | Rule | How it works |
