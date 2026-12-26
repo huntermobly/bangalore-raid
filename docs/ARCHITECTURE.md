@@ -12,7 +12,7 @@ flowchart TD
     WORLD --> VIEW[ui/city-view.js: canvas]
     SCREENS --> ENGINE[game/engine.js: cards and combat]
     CITY --> ENGINE
-    CITY --> MAPS[game/maps.js or a custom map]
+    WORLD --> MAPS[game/maps.js or a custom map]
     SCREENS --> STATE[(state.js: localStorage)]
     WORLD --> STATE
     SCREENS --> MODELS[ui/model-renderer.js: glTF on WebGL2]
@@ -63,8 +63,8 @@ One loop in `world.js`, driven by `requestAnimationFrame`, ticks the city, steps
 everyone sliding between their last two tiles. Behind an open window the map is drawn only ten times a
 second, which keeps raids smooth. During the lesson the city waits.
 
-The ground is painted once per tile size and lighting, then reused. When the whole map does not fit, the
-camera follows the player.
+The ground is painted once per tile size and lighting, then reused, and pictures are kept in a few sizes.
+When the whole map does not fit, the camera follows the player.
 
 `drawMapSheet` draws a map with coordinates for `map.png`.
 

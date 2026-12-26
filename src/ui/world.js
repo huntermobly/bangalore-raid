@@ -59,7 +59,7 @@ export function restart() {
   $('#mapName').textContent = world.map.name;
   const bots = world.city.bots.length;
   $('#mapStatus').textContent = ` · ${bots} bot raider${bots === 1 ? '' : 's'}`;
-  Object.assign(view, { zoom: 1, panX: 0, panY: 0 });
+  recenter();
   refreshWorld(true);
 }
 
@@ -140,7 +140,7 @@ function clickAt(x, y) {
   const { city } = world;
   const tile = tileAtPoint(canvas, city, view, x, y);
   if (!tile) return;
-  // Bosses and places are taller than one tile, so a click on their top half means the tile below.
+  // Buildings rise above their own row, so a click on one means the street in front of it.
   const below = { x: tile.x, y: tile.y + 1 };
   const blocked = !isWalkable(city.map, tile.x, tile.y);
   walkTo(blocked && isWalkable(city.map, below.x, below.y) ? below : tile);
@@ -155,6 +155,9 @@ function applyCamera() {
 function zoomBy(factor) {
   view.zoom *= factor;
   applyCamera();
+}
+function recenter() {
+  Object.assign(view, { zoom: 1, panX: 0, panY: 0 });
 }
 
 // One finger or the mouse drags the map, two fingers or the wheel zoom, and a tap walks.
@@ -327,7 +330,7 @@ export const actions = {
   lighting: () => setNight(!view.night),
   'zoom-in': () => zoomBy(1.25),
   'zoom-out': () => zoomBy(0.8),
-  recenter: () => Object.assign(view, { zoom: 1, panX: 0, panY: 0 }),
+  recenter,
   'walk-loot': (id) => walkTo(world.city.loot.find((l) => l.id === id)),
   'walk-boss': (id) => walkTo(bossInCity(id)),
   object: objectFound,
@@ -353,8 +356,8 @@ export function startWorld(isPaused) {
     refreshWorld(true);
   });
   bindPointer();
-  measure();
-  new ResizeObserver(measure).observe($('#worldPanel'));
+  const observer = new ResizeObserver(measure);
+  for (const part of ['#worldPanel', '.maphead', '.map-bottom']) observer.observe($(part));
   runLoop(isPaused);
 }
 

@@ -37,6 +37,12 @@ const NIGHT = {
   edge: '#00000040',
 };
 
+// Picture sizes in tiles. They stand on their tile and reach above it.
+const BOSS_SIZE = 1.6;
+const PLACE_SIZE = 1.2;
+const TREE_SIZE = 1.35;
+const FOOT = 0.94; // where a picture's bottom edge is, from the top of its tile
+
 const glowOf = (item) => TYPE_GLOW[itemByName(item).type];
 const botColour = (i) => BOT_COLOURS[i % BOT_COLOURS.length];
 // A stable pseudo-random number per tile, so every building keeps its look.
@@ -70,12 +76,13 @@ function loadPictures(map) {
     }),
   );
 }
-// The source art is 512px, so keep a small copy per size instead of rescaling it every frame.
+// The source art is 512px, so keep small copies instead of rescaling it every frame. There are only
+// a few sizes, each a half larger than the last, so zooming does not make new copies all the time.
 const sprites = new Map();
 function sprite(id, size, ratio) {
   const image = picture(id);
   if (!image) return null;
-  const px = Math.max(1, Math.round(size * ratio));
+  const px = Math.round(16 * 1.5 ** Math.max(0, Math.ceil(Math.log((size * ratio) / 16) / Math.log(1.5))));
   const key = id + '@' + px;
   if (sprites.has(key)) return sprites.get(key);
   const canvas = document.createElement('canvas');
@@ -86,7 +93,6 @@ function sprite(id, size, ratio) {
   const [left, top, part] = id.startsWith('beacon_') ? [0.305, 0.585, 0.39] : [0, 0, 1];
   const full = image.naturalWidth;
   ctx.drawImage(image, left * full, top * full, part * full, part * full, 0, 0, px, px);
-  if (sprites.size > 300) sprites.clear();
   sprites.set(key, canvas);
   return canvas;
 }
@@ -97,9 +103,9 @@ const READABLE_TILE = 28; // below this, start closer in instead of showing the 
 const CLOSE_UP_TILE = 38;
 const LARGEST_TILE = 110;
 
-const glide = (m, progress) => ({
-  x: m.fromX + (m.x - m.fromX) * progress,
-  y: m.fromY + (m.y - m.fromY) * progress,
+const glide = (mover, progress) => ({
+  x: mover.fromX + (mover.x - mover.fromX) * progress,
+  y: mover.fromY + (mover.y - mover.fromY) * progress,
 });
 
 // Works out tile size and map offset. Zooming out stops when the whole map fits. When it does not
@@ -130,12 +136,21 @@ export function layout(canvas, city, view) {
   return { w, h, ts, ox, oy, zoom, panX, panY };
 }
 
+// The tile somebody means by clicking at a point. Bosses and landmarks are taller than their tile,
+// so a click on such a picture means the tile it stands on.
 export function tileAtPoint(canvas, city, view, clientX, clientY) {
   const box = canvas.getBoundingClientRect();
   const { ts, ox, oy } = layout(canvas, city, view);
-  const x = Math.floor((clientX - box.left - ox) / ts);
-  const y = Math.floor((clientY - box.top - oy) / ts);
-  return x >= 0 && y >= 0 && x < city.map.w && y < city.map.h ? { x, y } : null;
+  const x = (clientX - box.left - ox) / ts;
+  const y = (clientY - box.top - oy) / ts;
+  if (x < 0 || y < 0 || x >= city.map.w || y >= city.map.h) return null;
+  const covers = (thing, size) =>
+    Math.abs(x - thing.x - 0.5) < size * 0.375 && y < thing.y + 1 && y > thing.y + FOOT - size;
+  const signs = city.map.places.filter((place) => place.kind !== 'tree');
+  return (
+    city.bosses.find((boss) => covers(boss, BOSS_SIZE)) ||
+    signs.find((place) => covers(place, PLACE_SIZE)) || { x: Math.floor(x), y: Math.floor(y) }
+  );
 }
 
 // ---- Ground ----------------------------------------------------------------
@@ -197,8 +212,8 @@ function drawGround(ctx, map, L, night) {
       } else if (tile === TILES.PARK) {
         ctx.fillStyle = night ? '#3b6d55' : '#a5d391';
         for (let i = 0; i < 3; i++) {
-          const gx = ((seed >> (i * 5)) % 80) / 100 + 0.1;
-          const gy = ((seed >> (i * 4 + 3)) % 80) / 100 + 0.1;
+          const gx = ((seed >>> (i * 5)) % 80) / 100 + 0.1;
+          const gy = ((seed >>> (i * 4 + 3)) % 80) / 100 + 0.1;
           ctx.fillRect(px + gx * ts, py + gy * ts, ts * 0.07, ts * 0.07);
         }
       } else if (tile === TILES.WATER) {
@@ -248,7 +263,7 @@ function drawBuilding(ctx, map, x, y, px, py, ts, night, c) {
 
   const own = hash(x, y);
   for (let i = 0; i < 2; i++) {
-    const lit = (own >> (i + 3)) % 3 !== 0;
+    const lit = (own >>> (i + 3)) % 3 !== 0;
     ctx.fillStyle = night ? (lit ? '#ffd98a' : '#3a3560') : '#fff6dccc';
     ctx.fillRect(px + ts * (0.22 + 0.36 * i), py + ts * 0.7, ts * 0.17, ts * 0.17);
   }
@@ -290,7 +305,7 @@ function tag(ctx, text, x, y, size, fill, colour) {
 // Stands a picture on its tile, feet near the bottom edge. Falls back to a dot until the art loads.
 function stand(ctx, id, x, y, size, L, fallback = '#fff') {
   const art = sprite(id, size, L.ratio);
-  const top = y + L.ts * 0.44 - size;
+  const top = y + (FOOT - 0.5) * L.ts - size;
   if (art) ctx.drawImage(art, x - size / 2, top, size, size);
   else disc(ctx, x, y, L.ts * 0.28, fallback, '#2b1d42', 1);
 }
@@ -298,15 +313,15 @@ function stand(ctx, id, x, y, size, L, fallback = '#fff') {
 function drawThings(ctx, city, L, { cityStep, playerStep }) {
   const { ts, ox, oy } = L;
   const centre = (p) => [ox + (p.x + 0.5) * ts, oy + (p.y + 0.5) * ts];
-  const text = Math.max(9, Math.min(15, Math.round(ts * 0.27)));
+  const textSize = Math.max(9, Math.min(15, Math.round(ts * 0.27)));
 
   for (const place of city.map.places) {
     const [x, y] = centre(place);
-    stand(ctx, PLACE_ART[place.kind], x, y, ts * (place.kind === 'tree' ? 1.35 : 1.2), L, '#c9b6e0');
-    if (place.name && ts >= 30) tag(ctx, place.name, x, y + ts * 0.5, text - 1, '#4b3a78', '#fff');
+    const size = place.kind === 'tree' ? TREE_SIZE : PLACE_SIZE;
+    stand(ctx, PLACE_ART[place.kind], x, y, ts * size, L, '#c9b6e0');
+    if (place.name && ts >= 30) tag(ctx, place.name, x, y + ts * 0.5, textSize - 1, '#4b3a78', '#fff');
   }
 
-  ctx.fillStyle = YOU;
   for (const p of city.player.path) {
     const [x, y] = centre(p);
     disc(ctx, x, y, Math.max(2, ts * 0.09), YOU, '#5b4312', 1);
@@ -334,24 +349,14 @@ function drawThings(ctx, city, L, { cityStep, playerStep }) {
     const raider = city.bots.find((b) => b.raid?.bossId === boss.id);
     ctx.globalAlpha = gone ? 0.35 : 1;
     disc(ctx, x, y + ts * 0.2, ts * 0.55, gone ? '#7ee3a855' : '#ff5f7a55', gone ? '#7ee3a8' : '#ff5f7a');
-    stand(ctx, assetId(def.name), x, y, ts * 1.6, L, '#ff5f7a');
+    stand(ctx, assetId(def.name), x, y, ts * BOSS_SIZE, L, '#ff5f7a');
     ctx.globalAlpha = 1;
     if (ts < 18) continue;
-    const below = y + ts * 0.62;
-    if (gone)
-      tag(
-        ctx,
-        `${boss.slainBy} won · ${secondsUntilReturn(city, boss)}s`,
-        x,
-        below,
-        text,
-        '#1f5140',
-        '#d8ffe9',
-      );
+    const label = (text, fill, colour) => tag(ctx, text, x, y + ts * 0.62, textSize, fill, colour);
+    if (gone) label(`${boss.slainBy} won · ${secondsUntilReturn(city, boss)}s`, '#1f5140', '#d8ffe9');
     else if (raider) {
-      const { bossHP } = raider.raid.battle;
-      tag(ctx, `${raider.name} raiding · ${bossHP}/${def.hp}`, x, below, text, '#7a1f3d', '#ffe3ea');
-    } else tag(ctx, def.name.replace(/^The /, ''), x, below, text, '#4a1830', '#ffd9e2');
+      label(`${raider.name} raiding · ${raider.raid.battle.bossHP}/${def.hp}`, '#7a1f3d', '#ffe3ea');
+    } else label(def.name.replace(/^The /, ''), '#4a1830', '#ffd9e2');
   }
 
   const people = city.bots.map((bot, i) => [bot.name, botColour(i), glide(bot, cityStep)]);
@@ -360,7 +365,7 @@ function drawThings(ctx, city, L, { cityStep, playerStep }) {
     const [x, y] = centre(at);
     disc(ctx, x, y + ts * 0.34, ts * 0.3, colour + 'aa', colour, Math.max(1.5, ts * 0.06));
     stand(ctx, 'raider', x, y, ts * 1.2, L, colour);
-    tag(ctx, name, x, y - ts * 0.82, text, colour, '#2b1d42');
+    tag(ctx, name, x, y - ts * 0.82, textSize, colour, '#2b1d42');
   }
 }
 
