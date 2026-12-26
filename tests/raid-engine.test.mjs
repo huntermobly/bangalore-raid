@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {starter,makeCard,eligible,newBattle,resolve,BOSSES,fuse} from '../dist/engine.js';
+import {starter,makeCard,eligible,newBattle,resolve,BOSSES,fuse} from '../src/engine.js';
 const boss=BOSSES[1];
 const cards=starter();
 const attack=cards.filter(c=>c.values.attack),shield=cards.filter(c=>c.values.shield);

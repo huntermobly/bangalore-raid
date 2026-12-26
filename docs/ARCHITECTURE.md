@@ -2,7 +2,7 @@
 
 ## Runtime and state
 
-The browser loads static ES modules from `dist/index.html`. No application server
+The browser loads static ES modules from `src/index.html`. No application server
 or build tool is required. `app.js` binds the DOM controls and integrates
 `engine.js`, `tutorial.js`, `assets.js` and the local GLB renderer.
 
@@ -59,7 +59,7 @@ The supplied model inventory consists of 39 textured glTF binary models and thei
 matching transparent 512px PNG renders. The lightweight renderer is used in
 model previews and battles. Correctly shaded PNGs are used in the map overlay
 to avoid overloading the Mappls renderer or creating overlapping WebGL contexts.
-See `dist/assets/README.txt` for axis/scale, texture filters and animation notes.
+See `src/assets/README.txt` for axis/scale, texture filters and animation notes.
 
 ## Extending the project
 

@@ -13,7 +13,7 @@ A location-aware, anime-inspired urban card-battler built with **Mappls World**.
   <img alt="Mappls World" src="https://img.shields.io/badge/MAPPLS-WORLD-3B82F6?style=for-the-badge">
 </p>
 
-<img src="dist/art/city-day.webp" alt="Bangalore Raid daytime concept art featuring a raider, the Silk Board Jam boss and glowing collectibles" width="100%">
+<img src="src/art/city-day.webp" alt="Bangalore Raid daytime concept art featuring a raider, the Silk Board Jam boss and glowing collectibles" width="100%">
 
 *Collect everyday objects, fuse stronger cards, and reclaim the streets of Bengaluru.*
 
@@ -41,7 +41,7 @@ finished multiplayer or real-world navigation service.
 
 | Day adventure | Night adventure |
 | :---: | :---: |
-| <img src="dist/art/city-day.webp" alt="Bright anime city street" width="480"> | <img src="dist/art/city-night.webp" alt="Anime city lit at night" width="480"> |
+| <img src="src/art/city-day.webp" alt="Bright anime city street" width="480"> | <img src="src/art/city-night.webp" alt="Anime city lit at night" width="480"> |
 
 *Original project artwork from the game's day/night design.*
 
@@ -50,10 +50,10 @@ finished multiplayer or real-world navigation service.
 <div align="center">
 <table>
 <tr>
-<td align="center"><img width="110" src="dist/assets/pictures/pen.png" alt="Pen attack card"><br><b>Attack</b><br>Deal damage</td>
-<td align="center"><img width="110" src="dist/assets/pictures/mug.png" alt="Mug shield card"><br><b>Shield</b><br>Block the next hit</td>
-<td align="center"><img width="110" src="dist/assets/pictures/filter_coffee.png" alt="Filter coffee healing card"><br><b>Heal</b><br>Recover health</td>
-<td align="center"><img width="110" src="dist/assets/pictures/raider.png" alt="Player raider"><br><b>Raider</b><br>Explore and collect</td>
+<td align="center"><img width="110" src="src/assets/pictures/pen.png" alt="Pen attack card"><br><b>Attack</b><br>Deal damage</td>
+<td align="center"><img width="110" src="src/assets/pictures/mug.png" alt="Mug shield card"><br><b>Shield</b><br>Block the next hit</td>
+<td align="center"><img width="110" src="src/assets/pictures/filter_coffee.png" alt="Filter coffee healing card"><br><b>Heal</b><br>Recover health</td>
+<td align="center"><img width="110" src="src/assets/pictures/raider.png" alt="Player raider"><br><b>Raider</b><br>Explore and collect</td>
 </tr>
 </table>
 </div>
@@ -88,11 +88,11 @@ flowchart LR
 
 <table>
 <tr>
-<td align="center" width="20%"><img src="dist/assets/pictures/boss_paper_jam.png" alt="Paper Jam" width="115"><br><b>Paper Jam</b><br>25 HP</td>
-<td align="center" width="20%"><img src="dist/assets/pictures/boss_auto_no.png" alt="The Auto That Said No" width="115"><br><b>The Auto That Said No</b><br>25 HP</td>
-<td align="center" width="20%"><img src="dist/assets/pictures/boss_foam_monster.png" alt="The Foam Monster" width="115"><br><b>The Foam Monster</b><br>50 HP</td>
-<td align="center" width="20%"><img src="dist/assets/pictures/boss_mosquito_queen.png" alt="The Mosquito Queen" width="115"><br><b>The Mosquito Queen</b><br>25 HP</td>
-<td align="center" width="20%"><img src="dist/assets/pictures/boss_silk_board_jam.png" alt="The Silk Board Jam" width="115"><br><b>The Silk Board Jam</b><br>90 HP</td>
+<td align="center" width="20%"><img src="src/assets/pictures/boss_paper_jam.png" alt="Paper Jam" width="115"><br><b>Paper Jam</b><br>25 HP</td>
+<td align="center" width="20%"><img src="src/assets/pictures/boss_auto_no.png" alt="The Auto That Said No" width="115"><br><b>The Auto That Said No</b><br>25 HP</td>
+<td align="center" width="20%"><img src="src/assets/pictures/boss_foam_monster.png" alt="The Foam Monster" width="115"><br><b>The Foam Monster</b><br>50 HP</td>
+<td align="center" width="20%"><img src="src/assets/pictures/boss_mosquito_queen.png" alt="The Mosquito Queen" width="115"><br><b>The Mosquito Queen</b><br>25 HP</td>
+<td align="center" width="20%"><img src="src/assets/pictures/boss_silk_board_jam.png" alt="The Silk Board Jam" width="115"><br><b>The Silk Board Jam</b><br>90 HP</td>
 </tr>
 </table>
 
@@ -135,7 +135,7 @@ cd bangalore-raid
 npm run dev
 ```
 
-Open **http://localhost:8080**. The checked-in `dist/` directory contains the
+Open **http://localhost:8080**. The checked-in `src/` directory contains the
 ready-to-serve game, along with its assets and compiled SDK dependencies. No
 build step or npm installation is needed to play the packaged prototype.
 
@@ -145,7 +145,7 @@ Alternatively, serve the static directory using Python:
 python3 -m http.server 8080 --directory dist
 ```
 
-Do not open `dist/index.html` directly using `file://`; ES modules and asset
+Do not open `src/index.html` directly using `file://`; ES modules and asset
 requests need an HTTP origin.
 
 ### Enable live Mappls maps
@@ -191,7 +191,7 @@ flowchart TD
 
 ```text
 bangalore-raid/
-├── dist/                       # Complete browser application
+├── src/                       # Complete browser application
 │   ├── index.html              # App shell and controls
 │   ├── app.js                  # World, interaction, state and battles
 │   ├── engine.js               # Pure card, fusion and combat rules
@@ -353,7 +353,7 @@ the game is an independent prototype and is not an official Mappls product.
 
 <div align="center">
 
-<img src="dist/assets/pictures/raider.png" width="90" alt="Bangalore Raid player character">
+<img src="src/assets/pictures/raider.png" width="90" alt="Bangalore Raid player character">
 
 **Made for the streets of Bengaluru.**
 
