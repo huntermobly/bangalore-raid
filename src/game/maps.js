@@ -1,8 +1,8 @@
 // The built-in offline city. Tile legend:
 //   = road    . walkway    p park    # building    ~ water
 // Custom maps use exactly this shape as JSON (Settings > Download map).
-export const INDIRANAGAR_BLOCK = {
-  name: 'Indiranagar block',
+export const BANGALORE_BLOCK = {
+  name: 'Bangalore block',
   rows: [
     '####=######=#######=####',
     '#pp#=#.##.#=#.....#=#pp#',

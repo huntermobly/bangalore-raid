@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INDIRANAGAR_BLOCK } from '../src/game/maps.js';
+import { BANGALORE_BLOCK } from '../src/game/maps.js';
 import { BOSSES, makeCard, starter } from '../src/game/engine.js';
 import * as City from '../src/game/city.js';
 
@@ -14,7 +14,7 @@ const seeded = (seed) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const newCity = (seed = 1) => createCity(parseMap(INDIRANAGAR_BLOCK), seeded(seed));
+const newCity = (seed = 1) => createCity(parseMap(BANGALORE_BLOCK), seeded(seed));
 const bossDef = (id) => BOSSES.find((b) => b.id === id);
 const run = (city, ticks, options) => {
   const events = [];
@@ -26,17 +26,17 @@ const walk = (city, target) => {
   city.player.path = findPath(city, city.player, target);
   return run(city, city.player.path.length);
 };
-const noBots = () => createCity(parseMap({ ...INDIRANAGAR_BLOCK, bots: [] }), seeded(1));
+const noBots = () => createCity(parseMap({ ...BANGALORE_BLOCK, bots: [] }), seeded(1));
 
 test('the built-in map is valid and holds all five bosses', () => {
-  const map = parseMap(INDIRANAGAR_BLOCK);
+  const map = parseMap(BANGALORE_BLOCK);
   assert.deepEqual([map.w, map.h], [24, 16]);
   assert.deepEqual(map.bosses.map((b) => b.id).sort(), BOSSES.map((b) => b.id).sort());
   assert.equal(map.bots.length, 3);
 });
 
 test('a broken map is refused with the reason', () => {
-  const base = INDIRANAGAR_BLOCK;
+  const base = BANGALORE_BLOCK;
   const refuses = (change, reason) => assert.throws(() => parseMap({ ...base, ...change }), reason);
   assert.throws(() => parseMap(null), /JSON object/);
   refuses({ rows: ['===', '==='] }, /between 5 and 40 rows/);
@@ -67,7 +67,7 @@ test('loot, bosses and bots that nobody can reach are refused', () => {
 });
 
 test('a map survives being written to JSON and read back', () => {
-  const map = parseMap(INDIRANAGAR_BLOCK);
+  const map = parseMap(BANGALORE_BLOCK);
   assert.deepEqual(parseMap(JSON.parse(City.mapToJSON(map))), map);
 });
 

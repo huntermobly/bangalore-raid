@@ -13,7 +13,7 @@ import {
   secondsUntilReturn,
   tickCity,
 } from '../game/city.js';
-import { INDIRANAGAR_BLOCK } from '../game/maps.js';
+import { BANGALORE_BLOCK } from '../game/maps.js';
 import { state, save, addCard } from '../state.js';
 import { art, model } from './assets.js';
 import { EFFECTS } from './cards.js';
@@ -24,7 +24,7 @@ import { refreshHud } from './hud.js';
 import { office } from './office.js';
 import { setWinHandler, startFight } from './raid.js';
 
-const BUILT_IN = parseMap(INDIRANAGAR_BLOCK);
+const BUILT_IN = parseMap(BANGALORE_BLOCK);
 const ART_SPOTS = [
   [18, 62],
   [71, 61],

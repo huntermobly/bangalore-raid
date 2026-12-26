@@ -122,7 +122,7 @@ export const BOSSES = [
     id: 'signal',
     name: 'The Auto That Said No',
     icon: '🚦',
-    desc: 'Indiranagar neighbourhood raid',
+    desc: 'Bangalore neighbourhood raid',
     hp: 25,
     pattern: [4, 4, 0, 8],
     need: [0, 0],
