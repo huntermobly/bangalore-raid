@@ -43,6 +43,7 @@ const REST_AFTER_RAID = 30;
 
 const MAX_BOTS = 6;
 const MAX_LOOT = 80;
+const MAX_PLACES = 80;
 const BOT_CARD_LIMIT = 16;
 
 const tileOf = (map, x, y) => map.rows[y]?.[x];
@@ -118,21 +119,25 @@ export function parseMap(input) {
       if (!itemByName(l?.item)) fail(`Loot ${i + 1} has an unknown item "${l?.item}".`);
       return { ...reachable(l, `Loot ${i + 1} (${l.item})`), item: l.item };
     });
-  const seen = new Set();
-  map.bosses = list('bosses').map((b, i) => {
+  map.bosses = [];
+  list('bosses').forEach((b, i) => {
     const boss = bossById(b?.id);
     if (!boss) fail(`Boss ${i + 1} has an unknown id "${b?.id}".`);
-    if (seen.has(boss.id)) fail(`${boss.name} can appear only once.`);
-    seen.add(boss.id);
-    return { ...reachable(b, boss.name), id: boss.id };
+    if (map.bosses.some((other) => other.id === boss.id)) fail(`${boss.name} can appear only once.`);
+    const at = reachable(b, boss.name);
+    const neighbour = map.bosses.find((other) => samePlace(other, at));
+    if (neighbour) fail(`${boss.name} and ${bossById(neighbour.id).name} cannot share a tile.`);
+    map.bosses.push({ ...at, id: boss.id });
   });
   if (!map.bosses.length) fail('Add at least one boss.');
-  map.places = list('places').map((p, i) => {
-    if (!PLACE_KINDS.includes(p?.kind)) fail(`Place ${i + 1} has an unknown kind "${p?.kind}".`);
-    const place = { ...inside(p, `Place ${i + 1}`), kind: p.kind };
-    if (p.name) place.name = String(p.name).slice(0, 24);
-    return place;
-  });
+  map.places = list('places')
+    .slice(0, MAX_PLACES)
+    .map((p, i) => {
+      if (!PLACE_KINDS.includes(p?.kind)) fail(`Place ${i + 1} has an unknown kind "${p?.kind}".`);
+      const place = { ...inside(p, `Place ${i + 1}`), kind: p.kind };
+      if (p.name) place.name = String(p.name).slice(0, 24);
+      return place;
+    });
   return map;
 }
 

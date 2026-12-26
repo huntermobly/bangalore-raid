@@ -51,8 +51,8 @@ Positions count from 0: `x` is the column from the left, `y` the row from the to
 | `player` | Where you start |
 | `bots` | Up to 6 bot raiders. Leave it out to play alone |
 | `loot` | Up to 80 items. Each comes back 20 seconds after it is taken |
-| `bosses` | At least one, and each boss only once. A beaten boss comes back after a minute |
-| `places` | Optional landmarks. Stopping on an `office` opens the office rooms. The others are scenery |
+| `bosses` | At least one, each boss only once, and never two on one tile. A beaten boss comes back after a minute |
+| `places` | Up to 80 optional landmarks. Stopping on an `office` opens the office rooms. The others are scenery |
 
 | Tile | Meaning |
 | --- | --- |

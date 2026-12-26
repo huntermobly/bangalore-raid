@@ -54,6 +54,15 @@ test('a broken map is refused with the reason', () => {
     },
     /only once/,
   );
+  refuses(
+    {
+      bosses: [
+        { id: 'paper', x: 4, y: 3 },
+        { id: 'signal', x: 4, y: 3 },
+      ],
+    },
+    /The Auto That Said No and Paper Jam cannot share a tile/,
+  );
   refuses({ bosses: [] }, /at least one boss/);
   refuses({ places: [{ kind: 'castle', x: 1, y: 1 }] }, /unknown kind "castle"/);
 });

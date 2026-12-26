@@ -74,7 +74,10 @@ document.addEventListener('click', (e) => {
   if (button && !button.disabled) actions[button.dataset.action]?.(button.dataset.id);
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'mapFile') loadMapFile(e.target.files[0]);
+  if (e.target.id !== 'mapFile') return;
+  const [file] = e.target.files;
+  e.target.value = ''; // so that choosing the same file again counts as a change
+  loadMapFile(file);
 });
 
 const STEPS = {

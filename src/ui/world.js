@@ -42,10 +42,9 @@ const inArt = () => state.viewMode === 'art';
 
 // Switches to another map, or back to the built-in one when json is null. Throws if the map is invalid.
 export function useMap(json) {
-  const map = json ? parseMap(json) : BUILT_IN;
-  if (json) state.customMap = json;
+  world.map = json ? parseMap(json) : BUILT_IN;
+  if (json) state.customMap = world.map;
   else delete state.customMap;
-  world.map = map;
   save();
   restart();
 }
