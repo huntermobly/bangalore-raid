@@ -209,6 +209,8 @@ function bindPointer() {
 // ---- Sidebar and Adventure view --------------------------------------------
 
 let shown = '';
+const spots = []; // the loot at each Adventure spot: it stays there until it is taken
+
 function refreshWorld(force = false) {
   const { city } = world;
   const { dist } = flood(city.map, city.player.x, city.player.y);
@@ -219,7 +221,7 @@ function refreshWorld(force = false) {
   )[0];
   $('#spawnCount').textContent = loot.length;
   // Rebuild the lists only when they change, so a row never vanishes under the pointer mid-click.
-  const nearest = loot.slice(0, 3);
+  const nearest = loot.slice(0, ART_SPOTS.length);
   const key = [...nearest.map((l) => l.id), boss.id, boss.slainBy].join();
   if (key === shown && !force) return;
   shown = key;
@@ -229,7 +231,11 @@ function refreshWorld(force = false) {
       '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>',
   );
   refill($('#nearbyBoss'), bossCard(boss));
-  refill($('#artPins'), nearest.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : ''));
+
+  ART_SPOTS.forEach((_, i) => {
+    if (!nearest.includes(spots[i])) spots[i] = nearest.find((l) => !spots.includes(l));
+  });
+  refill($('#artPins'), spots.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : ''));
 }
 
 const typeOf = (item) => itemByName(item).type;
@@ -254,7 +260,9 @@ function bossCard(boss) {
       ${cleared ? 'disabled' : ''}>${label} ${icon('sword')}</button>`;
 }
 
-function lootBeacon({ id, item }, i) {
+function lootBeacon(loot, i) {
+  if (!loot) return '';
+  const { id, item } = loot;
   const type = typeOf(item);
   const [x, y] = ART_SPOTS[i];
   return `<button class="art-beacon ${type}" style="--x:${x}%;--y:${y}%" data-action="object" data-id="${id}"
@@ -264,21 +272,22 @@ function lootBeacon({ id, item }, i) {
 }
 
 function bossBeacon({ id }) {
-  const def = bossById(id);
+  const { name, hp } = bossById(id);
   return `<button class="art-beacon boss boss-beacon" style="--x:53%;--y:32%" data-action="fight" data-id="${id}">
-    <span class="beacon-orb">${art(def.name)}</span>
-    <span class="beacon-label"><b>${def.name}</b><small>Boss · ${def.hp} HP</small></span></button>`;
+    <span class="beacon-orb">${art(name)}</span>
+    <span class="beacon-label"><b>${name}</b><small>Boss · ${hp} HP</small></span></button>`;
 }
 
 function objectFound(id) {
   const loot = world.city.loot.find((l) => l.id === id);
-  if (!loot || loot.takenBy !== null) return toast('Another raider took it first.');
-  const type = typeOf(loot.item);
+  if (loot.takenBy !== null) return toast('Another raider took it first.');
+  const { item } = loot;
+  const type = typeOf(item);
   show(
     'object',
     head('Object discovered', 'Add a new card to your deck!') +
-      `<div class="collect-hero"><div class="card-art model-pickup">${model(loot.item)}</div><h2>${loot.item}</h2>
-        <p class="legend-${type}">${typeIcon(type)} ${TYPES[type]} ${powerOf(loot.item)} · Level 1</p><p>${EFFECTS[type]}</p></div>
+      `<div class="collect-hero"><div class="card-art model-pickup">${model(item)}</div><h2>${item}</h2>
+        <p class="legend-${type}">${typeIcon(type)} ${TYPES[type]} ${powerOf(item)} · Level 1</p><p>${EFFECTS[type]}</p></div>
       <p class="sub">Collect this card to use it in battle or fuse it with another level 1 card.</p>
       <button class="primary full" data-action="claim" data-id="${id}">Collect object</button>`,
     true,
@@ -290,7 +299,7 @@ function claim(id) {
   close();
   if (!item) return toast('Another raider took it first.');
   gain(item);
-  refreshWorld(true);
+  refreshWorld();
 }
 
 // ---- Display settings ------------------------------------------------------
