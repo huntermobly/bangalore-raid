@@ -1,26 +1,4 @@
-/* Bright, illustrated arcade direction. The artwork is supplied by the game designer. */
-:root {
-  --bg: #211943;
-  --panel: #f8f2ff;
-  --panel2: #fff;
-  --border: #bcb0da;
-  --text: #2d244b;
-  --muted: #625579;
-  --accent: #df4e97;
-  --attack: #b52853;
-  --shield: #2356ad;
-  --heal: #157844;
-  --gold: #8d5400;
-  color-scheme: light;
-  font-family: 'Trebuchet MS', ui-rounded, system-ui, sans-serif;
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  font-size: 16px;
-  background: #211943;
-}
+/* On top of style.css: header details, the Adventure view, card colours, night and the lesson. */
 button:not(:disabled):hover {
   filter: brightness(1.04);
 }
@@ -30,41 +8,6 @@ select:focus-visible {
   outline: 3px solid #20a6d7;
   outline-offset: 3px;
 }
-small {
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0;
-}
-header {
-  height: 70px;
-  background: #33265f;
-  color: #fff;
-  border-bottom: 3px solid #21183e;
-  padding: 0 22px;
-  box-shadow: 0 4px 0 #21183e33;
-  z-index: 4;
-}
-.brand {
-  font-size: 23px;
-  text-transform: uppercase;
-  font-weight: 1000;
-  letter-spacing: -0.9px;
-  text-shadow: 0 2px #181132;
-}
-.brandmark {
-  background: #ffe16d;
-  border: 2px solid #251944;
-  color: #52337f;
-  width: 48px;
-  height: 46px;
-  box-shadow: 0 3px 0 #21183e;
-  letter-spacing: -3px;
-  padding: 0;
-  font-size: 22px;
-  text-shadow: none;
-  border-radius: 13px;
-  transform: rotate(-6deg);
-}
 .brand .accent {
   color: #ffd460;
 }
@@ -72,20 +15,8 @@ header {
   text-transform: none;
   color: #d7c9ff;
   letter-spacing: 0.2px;
-  font-size: 12px;
   text-shadow: none;
   margin-top: 1px;
-}
-.topstats {
-  gap: 10px;
-}
-.stat {
-  background: #291f4e;
-  border: 2px solid #4a3c76;
-  padding: 5px 12px;
-  border-radius: 12px;
-  gap: 7px;
-  align-items: center;
 }
 .stat b {
   font-size: 18px;
@@ -93,10 +24,6 @@ header {
 .stat small {
   font-size: 11px;
   color: #e0cfff;
-  letter-spacing: 0;
-}
-.stat-icon {
-  font-size: 23px;
 }
 .iconbtn {
   background: #51417f;
@@ -113,9 +40,6 @@ header {
   background: #ffce5a;
   color: #3e2855;
   border-color: #b78b2c;
-}
-.world {
-  background: #897cb3;
 }
 .adventure-world {
   position: absolute;
@@ -208,7 +132,6 @@ header {
   font-size: 13px;
 }
 .beacon-label small {
-  font-size: 12px;
   margin-top: 4px;
   color: #56486f;
 }
@@ -226,67 +149,28 @@ header {
     transform: translateY(-5px);
   }
 }
-.maphead {
-  top: 16px;
-  left: 16px;
-  right: 16px;
-  z-index: 3;
-}
 .location {
   background: #fff8e8f5;
   border: 2px solid #47335d;
   border-radius: 15px;
-  padding: 12px 18px;
   box-shadow: 0 4px 0 #392951;
-  max-width: 350px;
-  backdrop-filter: none;
+  padding: 6px 14px 7px;
+  max-width: 100%;
 }
 .location h1 {
-  font-size: 29px;
   color: #362449;
   line-height: 1.05;
   letter-spacing: -0.8px;
-  margin: 6px 0;
+  font-size: 20px;
+  margin: 2px 0 0;
 }
 .location .accent {
   color: #df4e97;
-}
-.location p {
-  color: #594c70;
-  font-size: 14px;
-  margin-top: 5px;
-  font-weight: 700;
-}
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.6px;
-  color: #61527a;
-  font-weight: 900;
-}
-.live-dot {
-  background: #25a76a;
-  box-shadow: none;
-  width: 8px;
-  height: 8px;
-}
-.maptools {
-  gap: 7px;
-}
-.mapbtn {
-  background: #fff8e7;
-  color: #40275c;
-  border: 2px solid #48345e;
-  box-shadow: 0 3px 0 #3c2857;
-  min-width: 42px;
-  width: 42px;
-  height: 40px;
-  border-radius: 12px;
 }
 .world[data-mode='art'] .live-control {
   display: none;
 }
 .view-modes {
-  position: absolute;
   top: 120px;
   left: 16px;
   display: flex;
@@ -299,6 +183,7 @@ header {
   border-radius: 14px;
   box-shadow: 0 3px 0 #34244c;
   color: #fff;
+  pointer-events: auto;
 }
 .view-modes button {
   font-size: 13px;
@@ -314,70 +199,17 @@ header {
   background: #ffd461;
   box-shadow: 0 2px #a67529;
 }
-.map-bottom {
-  bottom: 30px;
-  gap: 8px;
-  padding: 8px 16px;
-  z-index: 4;
-}
-.maplegend {
-  background: #fff7e6f5;
-  border: 2px solid #42325f;
-  box-shadow: 0 3px #392951;
-  color: #392555;
-  font-size: 13px;
-  gap: 10px;
-  border-radius: 12px;
-  padding: 9px 12px;
-  font-weight: 850;
-}
-.maplegend span {
-  gap: 4px;
-  white-space: nowrap;
-}
-.maplegend i {
-  font-style: normal;
-  font-size: 17px;
-}
 .legend-attack {
-  color: #b52853 !important;
+  color: var(--attack) !important;
 }
 .legend-shield {
-  color: #2356ad !important;
+  color: var(--shield) !important;
 }
 .legend-heal {
-  color: #157844 !important;
+  color: var(--heal) !important;
 }
 .legend-boss {
-  color: #8d5400 !important;
-}
-.ghost {
-  background: #fff8e7;
-  color: #3c2857;
-  border: 2px solid #6b5687;
-  border-radius: 11px;
-  font-weight: 850;
-  box-shadow: 0 3px #382951;
-}
-.city-feed {
-  background: #332750d9;
-  border-radius: 8px;
-  padding: 4px 8px;
-  color: #fff;
-  z-index: 3;
-  bottom: 7px;
-  left: 16px;
-  font-size: 11px;
-}
-.sidebar {
-  width: 320px;
-  background: #fbf5ff;
-  border-left: 3px solid #4d3c76;
-  box-shadow: -4px 0 18px #28153c20;
-  z-index: 3;
-}
-.side-scroll {
-  padding: 18px 16px;
+  color: var(--gold) !important;
 }
 .mission {
   background: #fff1be;
@@ -387,34 +219,6 @@ header {
   margin: 0 0 20px;
   box-shadow: 0 3px 0 #dfc48b;
 }
-.sectionlabel {
-  color: #5b3c0d;
-  font-size: 13px;
-  letter-spacing: 0.6px;
-}
-.progress {
-  background: #dbc78d;
-  height: 9px;
-  margin: 11px 0;
-}
-.progress > div {
-  background: linear-gradient(90deg, #ff9b44, #e84b95);
-  border-radius: 8px;
-}
-.step {
-  color: #503a52;
-  font-size: 14px;
-  font-weight: 700;
-  margin: 9px 0;
-}
-.check {
-  border: 2px solid #b89a5f;
-  background: #fff9e9;
-  font-size: 12px;
-  font-weight: 850;
-  width: 22px;
-  height: 22px;
-}
 .step.done {
   color: #157844;
 }
@@ -423,68 +227,12 @@ header {
   color: #174b30;
   border-color: #168c55;
 }
-.sectiontitle {
-  margin: 19px 0 9px;
-}
 .sectiontitle h3 {
   font-size: 19px;
   letter-spacing: -0.3px;
 }
-.tag,
-.smallpill {
-  color: #4e3772;
-  border: 1px solid #b5a2db;
-  background: #e9defc;
-  border-radius: 20px;
-  font-size: 12px;
-}
-.object-row {
-  border: 2px solid #e4d5f2;
-  background: #fff;
-  margin: 7px 0;
-  border-radius: 13px;
-  padding: 8px;
-  gap: 9px;
-  box-shadow: 0 2px #e7dbee;
-}
-.object-icon {
-  background: #e9ddfd;
-  border: 2px solid #d0bde9;
-  font-size: 26px;
-  border-radius: 11px;
-  height: 45px;
-  width: 45px;
-}
 .object-row b {
   font-size: 15px;
-}
-.object-row small {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
-}
-.object-row .collect {
-  background: #f8d35f;
-  color: #4b2a53;
-  border: 1px solid #ba903c;
-  border-radius: 9px;
-  padding: 6px 8px;
-  font-size: 12px;
-}
-.boss-preview {
-  background: linear-gradient(130deg, #fce2b8, #fec6db);
-  border: 2px solid #d5a2b5;
-  border-radius: 14px;
-  padding: 11px;
-  color: #422b50;
-}
-.boss-icon {
-  background: #fff2ce;
-  border: 2px solid #d1b0d5;
-  box-shadow: 0 2px #d1b0d5;
-  width: 65px;
-  height: 65px;
-  font-size: 37px;
 }
 .boss-preview h3 {
   font-size: 18px;
@@ -496,24 +244,6 @@ header {
   font-size: 13px;
   line-height: 1.2;
 }
-.bossmeta {
-  color: #7d3b54;
-  font-size: 12px;
-}
-.primary {
-  background: #ffcf50;
-  border: 2px solid #664075;
-  color: #39234e;
-  border-radius: 12px;
-  box-shadow: 0 4px 0 #543366;
-  font-size: 15px;
-  font-weight: 900;
-  padding: 11px 16px;
-}
-.primary.full {
-  justify-content: center;
-  gap: 10px;
-}
 .primary:not(:disabled):active {
   transform: translateY(3px);
   box-shadow: 0 1px #543366;
@@ -521,19 +251,6 @@ header {
 .primary:disabled {
   opacity: 0.5;
   box-shadow: none;
-}
-.text-button {
-  font-size: 14px;
-  color: #684d91;
-  text-decoration: underline;
-  font-weight: 800;
-}
-.sidebar-foot {
-  padding: 10px 14px;
-  background: #f2e6fc;
-  color: #65557d;
-  font-size: 12px;
-  border-top: 1px solid #d9c8ed;
 }
 .how-to {
   margin-top: 20px;
@@ -557,28 +274,6 @@ header {
 .how-to strong {
   font-size: 13px;
 }
-nav {
-  height: 77px;
-  background: #36275d;
-  border-top: 3px solid #21183e;
-  gap: 9px;
-  padding: 7px 12px;
-  color: #fff;
-  z-index: 4;
-}
-nav button {
-  color: #e9defd;
-  font-size: 14px;
-  font-weight: 850;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 102px;
-  border: 2px solid transparent;
-  border-radius: 13px;
-  padding: 5px 14px;
-  line-height: 1;
-  position: relative;
-}
 nav button span {
   font-size: 25px;
   line-height: 1.1;
@@ -589,65 +284,12 @@ nav .navactive {
   color: #3b2855;
   box-shadow: 0 -3px 0 #f8b44b;
 }
-nav b {
-  position: absolute;
-  right: 14px;
-  top: 4px;
-  font-size: 10px;
-  color: #38234f;
-  background: #ffe392;
-  border: 1px solid #c8a14a;
-}
-.modal-backdrop {
-  background: #25173cc4;
-}
-.dialog {
-  background: #fcf5ff;
-  border: 3px solid #664b8b;
-  border-radius: 22px;
-  box-shadow:
-    0 7px 0 #36214e,
-    0 21px 65px #120b32a0;
-  color: #352449;
-}
-.dialog-head {
-  border-bottom: 2px solid #e4d4f4;
-  padding-bottom: 13px;
-}
 .dialog-head .sub {
   margin-bottom: 0;
 }
 .dialog:focus,
 .tutorial:focus {
   outline: none;
-}
-.dialog h2 {
-  font-size: 28px;
-  color: #382454;
-}
-.sub {
-  color: #665579;
-  font-size: 15px;
-}
-.close {
-  background: #ede0fb;
-  border: 2px solid #bda3dc;
-  color: #573c79;
-  box-shadow: 0 3px #c6b2df;
-}
-.card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
-  gap: 13px;
-}
-.gamecard {
-  border: 2px solid #bca7df;
-  border-radius: 14px;
-  min-height: 184px;
-  box-shadow: 0 4px 0 #9a85c1;
-  padding: 10px 8px;
-  gap: 4px;
-  background: linear-gradient(#fff, #e9defa);
-  color: #352449;
 }
 .gamecard.attack {
   border-color: #d06e98;
@@ -673,44 +315,11 @@ nav b {
   transform: translateY(-4px);
   box-shadow: 0 5px #7442aa;
 }
-.gamecard .level {
-  font-size: 11px;
-  background: #fff9;
-  line-height: 1;
-  padding: 4px 6px;
-  border: 1px solid #b8a3ce;
-  border-radius: 6px;
-  color: #583c76;
-  letter-spacing: 0;
-}
-.gamecard.selected::after {
-  background: #7d46b8;
-  color: #fff;
-  font-weight: 900;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  font-size: 14px;
-  top: 7px;
-  right: 7px;
-}
-.card-art {
-  font-size: 42px;
-  filter: drop-shadow(0 3px 1px #4f355940);
-}
 .gamecard b {
   font-size: 15px;
   line-height: 1.1;
 }
-.value {
-  font-size: 13px;
-  gap: 4px;
-  line-height: 1.06;
-}
 .value span {
-  display: block;
   padding: 4px 6px;
   border-radius: 6px;
   background: #fff8;
@@ -721,152 +330,20 @@ nav b {
   font-weight: 650;
   color: #514263;
 }
-.deckbar,
-.fusion-actions {
-  background: #eee3fb;
-  border: 2px solid #d4bfea;
-  color: #503c6c;
-  border-radius: 12px;
-}
-.slot {
-  min-height: 190px;
-  border: 2px dashed #c4aadf;
-  border-radius: 12px;
-  width: 145px;
-}
 .slot .gamecard {
-  height: auto;
   min-height: 185px;
-}
-.fusion-symbol {
-  color: #aa54cb;
-}
-.chip {
-  background: #eee3fa;
-  color: #462a67;
-  border: 2px solid #c6ade7;
-  font-weight: 850;
 }
 .chip.on {
   background: #ffd465;
   border-color: #a77940;
   color: #42274e;
 }
-.raid-row {
-  background: #fff;
-  border: 2px solid #dcccf3;
-  box-shadow: 0 3px #e0d3f0;
-}
-.battle-arena {
-  gap: 10px;
-  background: #d7c9fa url('../art/city-day.webp') center 34% / cover;
-  border: 2px solid #8f72b7;
-  border-radius: 15px;
-  padding: 12px 10px 110px;
-  box-shadow: inset 0 0 0 1000px #27153c26;
-}
-.night .battle-arena {
-  background-image: url('../art/city-night.webp');
-}
-.health-box {
-  background: #fffbf5eb;
-  border: 2px solid #8b73ac;
-  box-shadow: 0 3px #463461;
-  padding: 12px;
-}
 .health-box.bosshealth {
   background: #ffebf1ed;
   border-color: #ca7899;
 }
-.hp-track {
-  background: #d8cce6;
-  height: 11px;
-  border: 1px solid #b89fcf;
-}
-.hp-track i {
-  background: #41bd80;
-}
 .bosshealth .hp-track i {
   background: #f86b91;
-}
-.intent {
-  background: #fff0c3;
-  border: 2px solid #d2a84a;
-  color: #654018;
-  box-shadow: 0 3px #e2c47e;
-}
-.intent p {
-  color: #614861 !important;
-  font-size: 14px !important;
-}
-.intent b {
-  color: #743a26;
-}
-.intent .eyebrow {
-  color: #8a5500 !important;
-}
-.battle-hand {
-  gap: 10px;
-}
-.battle-action {
-  background: #eee3fa;
-  border-radius: 12px;
-  padding: 10px;
-  color: #4e3868;
-}
-.battle-action span {
-  color: #4e3868;
-  font-weight: 700;
-}
-.turnlog {
-  background: #fff;
-  color: #5b4a70;
-  border: 1px solid #ccb9e6;
-  font-size: 14px;
-}
-.collect-hero {
-  background: radial-gradient(ellipse, #fff4cc, #e3d3f8 75%);
-  border: 2px solid #ccafe3;
-}
-.collect-hero .card-art {
-  font-size: 75px;
-}
-.room {
-  background: #ebdef7;
-  border-color: #bea2db;
-  color: #382454;
-}
-.room-scene {
-  background: radial-gradient(ellipse, #fff4cc, #e3d3f8 75%);
-  border: 2px solid #ccafe3;
-  border-radius: 16px;
-}
-.float-item {
-  background: #fff4dc;
-  border: 2px solid #8f6bbb;
-  color: #3f2857;
-}
-.float-item:disabled {
-  animation: none;
-  box-shadow: none;
-}
-.float-item small {
-  color: #3f2857;
-}
-.callout {
-  background: #fff0c6;
-  border: 1px solid #d9b46a;
-  color: #654018;
-}
-.dialog input,
-.dialog select {
-  background: #fff;
-  border: 2px solid #bfa9db;
-  color: #362449;
-}
-.dialog label {
-  color: #59456f;
-  font-size: 14px;
 }
 .book-section + .book-section {
   margin-top: 22px;
@@ -877,19 +354,7 @@ nav b {
 .book-section .sub {
   margin: 3px 0 9px;
 }
-#toast {
-  background: #332454;
-  border: 2px solid #f5c95f;
-  color: #fff9e6;
-  border-radius: 13px;
-  font-weight: 750;
-  z-index: 80;
-}
 .night {
-  --bg: #191936;
-  --panel: #271e47;
-  --panel2: #382b54;
-  --border: #6f5a97;
   --text: #f9f1ff;
   --muted: #d3c5ee;
   --attack: #ff9db9;
@@ -925,42 +390,8 @@ nav b {
 .night .sidebar .text-button {
   color: #dcc8ff;
 }
-.night .legend-attack {
-  color: #b52853 !important;
-}
-.night .legend-shield {
-  color: #2356ad !important;
-}
-.night .legend-heal {
-  color: #157844 !important;
-}
-.night .how-to .legend-attack {
-  color: #ff9db9 !important;
-}
-.night .how-to .legend-shield {
-  color: #91c8ff !important;
-}
-.night .how-to .legend-heal {
-  color: #75eaab !important;
-}
 .night .dialog {
-  --attack: #b52853;
-  --shield: #2356ad;
-  --heal: #157844;
-  --text: #2d244b;
-  --muted: #625579;
-  --border: #bcb0da;
-  --gold: #8d5400;
   color-scheme: light;
-}
-.night .object-row .legend-attack {
-  color: #ff9db9 !important;
-}
-.night .object-row .legend-shield {
-  color: #91c8ff !important;
-}
-.night .object-row .legend-heal {
-  color: #75eaab !important;
 }
 /* First-time player tutorial: a self-contained guided session with save/resume. */
 .tutorial[hidden] {
@@ -978,7 +409,6 @@ nav b {
   background: #392858 url('../art/city-day.webp') center/cover no-repeat;
   color: #fff;
   isolation: isolate;
-  font-family: 'Trebuchet MS', ui-rounded, system-ui, sans-serif;
   color-scheme: light;
 }
 .night .tutorial {
@@ -1037,7 +467,6 @@ nav b {
 }
 .tutorial-utilities button,
 .tutorial-utilities select {
-  width: auto;
   min-height: 40px;
   border: 2px solid #8065ae;
   border-radius: 11px;
@@ -1153,8 +582,6 @@ nav b {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: clamp(150px, 20vw, 210px);
-  height: clamp(160px, 23vw, 220px);
   border: 4px solid #694f93;
   background: radial-gradient(circle at 50% 36%, #fff9c8, #ffd3e7 60%, #bba2f6);
   color: #382351;
@@ -1166,6 +593,8 @@ nav b {
     0 0 80px #ffe1f4;
   transform: rotate(-3deg);
   animation: pickup-float 3s ease-in-out infinite;
+  height: 225px;
+  width: 200px;
 }
 .pickup-orb.heal {
   background: radial-gradient(#fffdd8, #bcffd3, #84dba6);
@@ -1174,7 +603,6 @@ nav b {
     0 0 35px #8dff9f;
 }
 .pickup-orb span {
-  font-size: 72px;
   filter: drop-shadow(0 5px 3px #4b356e48);
 }
 .pickup-orb b {
@@ -1190,10 +618,6 @@ nav b {
 }
 .pickup-orb.heal small {
   color: #157844;
-}
-.pickup-orb.static {
-  animation: none;
-  transform: none;
 }
 .pickup-platform {
   width: 230px;
@@ -1272,11 +696,6 @@ nav b {
   gap: 4px;
   min-height: 85px;
 }
-.practice-monster > span {
-  font-size: clamp(43px, 8vh, 72px);
-  filter: drop-shadow(0 5px 3px #2d1d5266);
-  transform: rotate(-7deg);
-}
 .intent-pill {
   border: 2px solid #8a4b52;
   border-radius: 10px;
@@ -1317,15 +736,13 @@ nav b {
   min-width: 0;
 }
 .practice-hand .gamecard {
-  --attack: #b52853;
-  --shield: #2356ad;
-  --heal: #157844;
   min-height: 140px;
   padding: 7px 5px;
   box-shadow: 0 3px #84709f;
 }
 .practice-hand .card-art {
   font-size: clamp(30px, 5vh, 42px);
+  height: 57px;
 }
 .practice-hand .gamecard b {
   font-size: 14px;
@@ -1456,9 +873,6 @@ nav b {
   .view-modes button {
     padding: 9px 7px;
   }
-  .location h1 {
-    font-size: 26px;
-  }
   .stat {
     padding: 4px 8px;
   }
@@ -1502,70 +916,41 @@ nav b {
     width: 31px;
     font-size: 18px;
   }
-  .world {
-    min-height: 59dvh;
-  }
   .sidebar {
+    overflow: visible;
     width: 100%;
     border-left: 0;
     border-top: 3px solid #4d3c76;
   }
-  .maphead {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-  }
-  .location {
-    padding: 9px 11px;
-    max-width: 240px;
-  }
-  .location h1 {
-    font-size: 23px;
-  }
-  .location p {
-    font-size: 12px;
-  }
   .eyebrow {
     font-size: 10px;
-  }
-  .mapbtn {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
   }
   .view-modes {
     top: 104px;
     left: 10px;
     padding: 4px;
     gap: 2px;
+    order: 3;
   }
   .view-modes button {
     font-size: 12px;
     padding: 8px 7px;
   }
   .map-bottom {
-    bottom: 25px;
-    padding: 7px 8px;
     gap: 4px;
   }
   .maplegend {
     font-size: 11px;
     gap: 4px;
     padding: 6px;
-    flex-wrap: wrap;
   }
   .maplegend span {
     font-size: 11px;
   }
-  .maplegend i {
-    font-size: 13px;
-  }
   .map-bottom .ghost {
-    font-size: 12px;
     padding: 8px;
   }
   .city-feed {
-    left: 8px;
     font-size: 10px;
   }
   .beacon-orb {
@@ -1608,7 +993,6 @@ nav b {
   }
   nav button {
     min-width: 0;
-    flex: 1;
     padding: 4px 6px;
     font-size: 12px;
   }
@@ -1618,10 +1002,6 @@ nav b {
   nav b {
     right: 4px;
     top: 3px;
-  }
-  .dialog {
-    padding: 15px;
-    border-radius: 17px;
   }
   .card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1639,9 +1019,6 @@ nav b {
   .gamecard .card-description {
     font-size: 11px;
   }
-  .card-art {
-    font-size: 34px;
-  }
   .slot {
     width: 95px;
     min-height: 166px;
@@ -1656,15 +1033,6 @@ nav b {
     font-size: 15px;
   }
   .fusion-actions {
-    flex-wrap: wrap;
-  }
-  .battle-hand .gamecard {
-    min-height: 155px;
-  }
-  .battle-arena {
-    padding: 8px 8px 66px;
-  }
-  .battle-action {
     flex-wrap: wrap;
   }
   .tutorial {
@@ -1696,10 +1064,6 @@ nav b {
   }
   .tutorial-utilities select {
     max-width: 92px;
-  }
-  .stage-0 .tutorial-scene {
-    align-items: end;
-    padding-bottom: 10px;
   }
   .welcome-copy {
     align-items: center;
@@ -1736,8 +1100,7 @@ nav b {
     font-size: 17px;
   }
   .practice-content {
-    gap: 6px;
-    justify-content: center;
+    gap: 5px;
   }
   .practice-status {
     gap: 5px;
@@ -1749,29 +1112,22 @@ nav b {
   .practice-monster {
     min-height: 65px;
   }
-  .practice-monster > span {
-    font-size: 42px;
-  }
   .intent-pill {
     font-size: 12px;
     padding: 4px 7px;
   }
   .practice-deck {
     padding: 8px 6px;
-    gap: 8px;
   }
   .practice-hand {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
-  .practice-hand .gamecard {
-    min-height: 108px;
-    gap: 2px;
-    padding: 5px;
-  }
   .practice-hand .card-art {
     font-size: 28px;
     line-height: 1;
+    width: 38px;
+    height: 36px;
   }
   .practice-hand .gamecard .level {
     font-size: 9px;
@@ -1832,13 +1188,6 @@ nav b {
     font-size: 17px;
     padding: 12px 20px;
   }
-  .pickup-orb {
-    width: 170px;
-    height: 180px;
-  }
-  .pickup-orb span {
-    font-size: 63px;
-  }
   .pickup-orb b {
     font-size: 21px;
   }
@@ -1860,9 +1209,6 @@ nav b {
     flex-direction: row;
     justify-content: center;
   }
-  .practice-monster > span {
-    font-size: 42px;
-  }
   .practice-hand .gamecard {
     min-height: 125px;
   }
@@ -1876,13 +1222,6 @@ nav b {
   .practice-status > div {
     padding: 6px;
   }
-  .pickup-orb {
-    height: 155px;
-    width: 150px;
-  }
-  .pickup-orb span {
-    font-size: 54px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1891,15 +1230,6 @@ nav b {
     animation: none !important;
     transition: none !important;
   }
-}
-.night .art-beacon.attack small {
-  color: #a12754;
-}
-.night .art-beacon.shield small {
-  color: #2356ad;
-}
-.night .art-beacon.heal small {
-  color: #157844;
 }
 .gamecard:not(button) {
   cursor: default;
@@ -1914,12 +1244,6 @@ nav b {
   object-fit: contain;
   display: block;
   pointer-events: none;
-}
-.card-art {
-  width: 65px;
-  height: 65px;
-  display: grid;
-  place-items: center;
 }
 .card-art img {
   width: 100%;
@@ -1946,7 +1270,6 @@ nav b {
 .beacon-orb .asset-art {
   width: 52px;
   height: 52px;
-  object-fit: contain;
   padding: 2px;
 }
 .boss-icon .asset-art {
@@ -1986,7 +1309,6 @@ raid-model.model-ready .model-fallback {
   animation: none !important;
 }
 .model-inspect {
-  width: 100%;
   height: 350px;
   background: radial-gradient(#fff2cb, #e9d8f9);
   border: 2px solid #ba9bdc;
@@ -2026,15 +1348,6 @@ raid-model.model-ready .model-fallback {
   width: 82px;
   height: 82px;
 }
-.boss-big {
-  width: 125px;
-  height: 120px;
-  flex-shrink: 0;
-}
-.practice-hand .card-art {
-  width: 65px;
-  height: 57px;
-}
 .tutorial.jammed {
   background-image: none;
 }
@@ -2067,14 +1380,9 @@ raid-model.model-ready .model-fallback {
   filter: drop-shadow(0 16px 8px #27173d70);
 }
 .pickup-orb .pickup-model {
-  display: block;
   width: 120px;
   height: 120px;
   font-size: 20px;
-}
-.pickup-orb {
-  height: 225px;
-  width: 200px;
 }
 .practice-monster > span.practice-model {
   width: 145px;
@@ -2094,9 +1402,6 @@ raid-model.model-ready .model-fallback {
 .practice-fuse-card .fuse-art {
   width: 78px;
   height: 78px;
-}
-.practice-fuse-card .fuse-art img {
-  object-fit: contain;
 }
 .walk-raider {
   width: 130px;
@@ -2121,10 +1426,6 @@ raid-model.model-ready .model-fallback {
   font-size: 13px;
   line-height: 1.4;
   color: #675378;
-}
-.walk-card button {
-  width: 100%;
-  justify-content: center;
 }
 .coffee-stall {
   position: absolute;
@@ -2159,7 +1460,6 @@ raid-model.model-ready .model-fallback {
   height: 29px;
   border-radius: 50%;
   font-weight: 950;
-  color: #fff;
   background: #6d5a92;
   font-size: 12px;
 }
@@ -2171,16 +1471,12 @@ raid-model.model-ready .model-fallback {
 .coach-icon img {
   width: 44px;
   height: 44px;
-  object-fit: contain;
 }
 @media (max-width: 670px) {
   .card-art {
+    font-size: 34px;
     width: 54px;
     height: 54px;
-  }
-  .practice-hand .card-art {
-    width: 38px;
-    height: 36px;
   }
   .beacon-orb .asset-art {
     width: 39px;
@@ -2190,6 +1486,7 @@ raid-model.model-ready .model-fallback {
     height: 180px;
   }
   .stage-0 .tutorial-scene {
+    padding-bottom: 10px;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr auto;
     align-items: end;
@@ -2230,7 +1527,6 @@ raid-model.model-ready .model-fallback {
     left: 0;
     width: 100px;
     height: 120px;
-    bottom: 0;
     opacity: 0.9;
   }
   .goal-boss {
@@ -2255,10 +1551,9 @@ raid-model.model-ready .model-fallback {
     width: 34px;
     height: 34px;
   }
-  .practice-content {
-    gap: 5px;
-  }
   .practice-hand .gamecard {
+    gap: 2px;
+    padding: 5px;
     min-height: 105px;
   }
 }

@@ -3,13 +3,6 @@ html,
 body {
   overscroll-behavior: none;
 }
-.modal {
-  overscroll-behavior: none;
-}
-.dialog {
-  overflow-anchor: none;
-  overscroll-behavior: contain;
-}
 .dialog[data-panel='battle'] {
   width: min(850px, 100%);
   height: min(760px, calc(100dvh - 32px));
@@ -41,7 +34,6 @@ body {
   gap: 9px;
   min-height: 0;
   height: 100%;
-  width: 100%;
   max-width: none;
   margin: 0;
 }
@@ -123,12 +115,6 @@ body {
 .fighter-player .asset-art {
   width: 80%;
   height: 90%;
-  object-fit: contain;
-}
-.fighter-boss raid-model {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
 }
 .fight-intent {
   position: absolute;
@@ -156,7 +142,6 @@ body {
   font-size: 15px;
 }
 .fight-intent small {
-  display: block;
   font-size: 11px;
   color: #69516d;
 }
@@ -201,18 +186,12 @@ body {
   font-size: 11px;
 }
 .stable-battle .gamecard.selected:after {
-  content: '✓';
-  position: absolute;
   top: 4px;
   right: 4px;
-  display: grid;
-  place-items: center;
   width: 21px;
   height: 21px;
-  border-radius: 50%;
   background: #7244ba;
   color: white;
-  font-weight: 900;
   box-shadow: 0 1px 3px #453068;
 }
 .stable-battle .turnlog {
@@ -225,9 +204,6 @@ body {
 }
 .stable-battle .battle-action {
   flex: none;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
   gap: 7px;
   padding: 8px;
   margin: 0;
@@ -358,9 +334,6 @@ body {
   animation: raid-reveal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .outcome-model img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
   max-height: 250px;
 }
 .outcome-emblem {
@@ -418,7 +391,6 @@ body {
 .outcome-copy h2 {
   font-size: clamp(26px, 4vw, 39px) !important;
   color: #75441e;
-  margin: 0;
   letter-spacing: 1px;
   text-shadow: 0 2px #ffc660;
   font-weight: 950;
