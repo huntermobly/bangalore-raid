@@ -683,7 +683,7 @@ nav b {
   color: #583c76;
   letter-spacing: 0;
 }
-.selected-badge {
+.gamecard.selected::after {
   background: #7d46b8;
   color: #fff;
   font-weight: 900;

@@ -655,12 +655,9 @@ nav b {
 .value .heal {
   color: var(--heal);
 }
-.selected-badge {
+.gamecard.selected::after {
+  content: '✓';
   position: absolute;
-  right: 8px;
-  top: 8px;
-  color: var(--accent);
-  font-size: 11px;
 }
 .deckbar,
 .fusion-actions {
