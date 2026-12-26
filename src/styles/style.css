@@ -869,16 +869,19 @@ nav b {
 .room span {
   font-size: 30px;
 }
-.camera-items {
-  position: absolute;
-  inset: 0;
+.room-scene {
   display: flex;
   justify-content: space-evenly;
   align-items: center;
   gap: 8px;
+  height: 270px;
   padding: 8px;
+  margin: 12px 0;
+  overflow: hidden;
 }
 .float-item {
+  flex: 1;
+  min-width: 0;
   border: 1px solid #bdf46b;
   background: #0b171be3;
   padding: 12px;
@@ -899,12 +902,12 @@ nav b {
 .float-item:nth-child(3) {
   animation-delay: 0.5s;
 }
-.scan-controls {
+.code-entry {
   display: flex;
   gap: 8px;
   margin: 8px 0;
 }
-.scan-controls input {
+.code-entry input {
   min-width: 0;
   flex: 1;
 }

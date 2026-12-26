@@ -1,7 +1,8 @@
-// Header counters and the first-raid checklist.
-import { $ } from './dom.js';
-import { state, save } from '../state.js';
+// Header counters, the first-raid checklist, and collecting objects.
+import { state, save, addCard } from '../state.js';
+import { $, toast } from './dom.js';
 
+// Shows the current progress and saves it.
 export function refreshHud() {
   $('#cardCount').textContent = $('#navCount').textContent = state.cards.length;
   $('#winCount').textContent = state.wins;
@@ -20,4 +21,12 @@ export function refreshHud() {
     )
     .join('');
   save();
+}
+
+// Turns an object found in the city or the office into a card.
+export function gain(item, level = 1) {
+  state.collected++;
+  addCard(item, level);
+  refreshHud();
+  toast(`${level > 1 ? `Gold! Level ${level} ` : ''}${item} added to your collection.`);
 }

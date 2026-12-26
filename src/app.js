@@ -73,6 +73,10 @@ document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-action]');
   if (button && !button.disabled) actions[button.dataset.action]?.(button.dataset.id);
 });
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  actions[e.target.dataset.submit]();
+});
 document.addEventListener('change', (e) => {
   if (e.target.id !== 'mapFile') return;
   const [file] = e.target.files;

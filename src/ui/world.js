@@ -15,13 +15,13 @@ import {
   tickCity,
 } from '../game/city.js';
 import { BANGALORE_BLOCK } from '../game/maps.js';
-import { state, save, addCard } from '../state.js';
+import { state, save } from '../state.js';
 import { art, model } from './assets.js';
 import { EFFECTS } from './cards.js';
 import { drawCity, layout, tileAtPoint } from './city-view.js';
 import { close, dialog, head, show } from './dialog.js';
 import { $, icon, refill, toast, typeIcon } from './dom.js';
-import { refreshHud } from './hud.js';
+import { gain } from './hud.js';
 import { office } from './office.js';
 import { bossList, connectCity, startFight } from './raid.js';
 
@@ -71,13 +71,6 @@ function log(text) {
   feed.unshift(text);
   feed.splice(3);
   $('#cityFeed').textContent = feed.join('  •  ');
-}
-
-function gain(item) {
-  state.collected++;
-  addCard(item);
-  refreshHud();
-  toast(`${item} collected! Added to your collection.`);
 }
 
 const REACTIONS = {

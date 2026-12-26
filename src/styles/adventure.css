@@ -836,10 +836,19 @@ nav b {
   border-color: #bea2db;
   color: #382454;
 }
+.room-scene {
+  background: radial-gradient(ellipse, #fff4cc, #e3d3f8 75%);
+  border: 2px solid #ccafe3;
+  border-radius: 16px;
+}
 .float-item {
   background: #fff4dc;
   border: 2px solid #8f6bbb;
   color: #3f2857;
+}
+.float-item:disabled {
+  animation: none;
+  box-shadow: none;
 }
 .float-item small {
   color: #3f2857;
