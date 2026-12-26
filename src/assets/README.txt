@@ -32,4 +32,4 @@ IMPORTING
 
 CHECKED
   All 39 files pass the Khronos glTF validator with no errors, and all were
-  viewed in three.js. Not tried yet: Unreal, Unity, or the live Mappls map.
+  viewed in three.js. Not tried yet: Unreal or Unity.

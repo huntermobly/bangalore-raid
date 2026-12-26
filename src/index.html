@@ -1,27 +1,163 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#30255b"><title>Bangalore Raid — Indiranagar</title><link rel="stylesheet" href="vendor/mappls-maps-gl.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="adventure.css"><link rel="stylesheet" href="battle-map.css"></head><body>
-<div id="app">
-<header><button class="brand" data-action="world"><span class="brandmark">BR</span><span>BANGALORE<span class="accent"> RAID</span><small>Take back your city!</small></span></button><div class="topstats"><div class="stat"><span class="stat-icon">🃏</span><span><b id="cardCount">8</b><small>Cards</small></span></div><div class="stat"><span class="stat-icon gold">🏆</span><span><b id="winCount">0</b><small>Raids won</small></span></div><button class="iconbtn help-btn" data-action="tutorial" aria-label="Replay tutorial" title="Replay tutorial">?</button><button class="iconbtn" data-action="settings" aria-label="Settings">⚙</button></div></header>
-<main>
-<section class="world" id="worldPanel" aria-label="Explore Indiranagar">
-<div id="fallback"><canvas id="cityCanvas"></canvas><div id="demoPins"></div></div><div id="map"></div><div id="liveModels" class="live-models" aria-label="Game models on the live map"></div>
-<div id="adventureWorld" class="adventure-world"><div class="art-vignette"></div><div id="artPins" class="art-pins"></div></div>
-<div class="maphead"><div class="location"><div class="eyebrow"><span class="live-dot"></span><span id="mapStatus">ILLUSTRATED ADVENTURE</span></div><h1>Indiranagar<span class="accent">!</span></h1><p id="phaseText">☀ Day phase · Bengaluru</p></div><div class="maptools"><button class="mapbtn" data-action="lighting" id="lightBtn" aria-label="Toggle day and night" title="Day / night">☀</button><button class="mapbtn live-control" data-action="recenter" aria-label="Recenter" title="Recenter">⌖</button><button class="mapbtn live-control" data-action="zoom-in" aria-label="Zoom in">+</button><button class="mapbtn live-control" data-action="zoom-out" aria-label="Zoom out">−</button></div></div>
-<div class="view-modes" role="group" aria-label="World view"><button data-action="adventure" id="artMode" aria-pressed="true">🎨 Adventure</button><button data-action="live-3d" id="mapMode" aria-pressed="false">🌐 Live 3D</button><button data-action="live-2d" id="flatMode" aria-pressed="false">🗺 Flat map</button></div>
-<div id="mapTip" class="map-tip" hidden>Virtual raiders &amp; traffic</div><div class="map-bottom"><div class="maplegend" aria-label="Map icon legend"><span class="legend-attack"><i>⚔</i> Attack</span><span class="legend-shield"><i>🛡</i> Shield</span><span class="legend-heal"><i>♥</i> Heal</span><span class="legend-boss"><i>★</i> Boss</span></div><button class="ghost" data-action="office">🏢 Office</button></div>
-<div class="demo-credit" id="demoCredit">Illustrated adventure · virtual checkpoints</div>
-</section>
-<aside class="sidebar"><div class="side-scroll">
-<div class="mission"><div class="sectionlabel">FIRST RAID <span id="missionNum">0 / 3</span></div><div class="progress"><div id="missionBar"></div></div><div id="missionSteps"></div></div>
-<div class="sectiontitle"><h3>Nearby loot</h3><span id="spawnCount" class="smallpill">9</span></div><div id="nearbyList"></div>
-<div class="sectiontitle"><h3>Nearby boss</h3><span class="tag">TIER 1</span></div>
-<div class="boss-preview"><div class="boss-icon"><img class="asset-art" src="assets/pictures/boss_auto_no.png" alt=""></div><div><h3>The Auto That Said No</h3><p>Free the streets from the traffic boss.</p><div class="bossmeta"><span>♥ 25 HP</span><span>Solo</span></div></div></div>
-<button class="primary full" data-action="fight" data-id="signal">Challenge boss <span>⚔</span></button><button class="text-button" data-action="bosses">See all bosses</button>
-<div class="how-to"><h3>Know your cards</h3><div><strong class="legend-attack">⚔ Attack</strong><span>Damage the boss</span></div><div><strong class="legend-shield">🛡 Shield</strong><span>Block the next hit</span></div><div><strong class="legend-heal">♥ Heal</strong><span>Restore your HP</span></div></div>
-</div><div class="sidebar-foot">Play from a safe, stationary spot. Checkpoints are virtual.</div></aside>
-</main>
-<nav aria-label="Game navigation"><button data-action="bosses"><span>🏙️</span> City</button><button data-action="collection"><span>🃏</span> Deck <b id="navCount">8</b></button><button data-action="world" class="navactive"><span>🗺️</span> Map</button><button data-action="fusion"><span>✨</span> Fuse</button><button data-action="book"><span>📖</span> Book</button></nav>
-</div>
-<div id="modal" class="modal" hidden><div class="modal-backdrop" data-action="close"></div><section id="dialog" class="dialog" role="dialog" aria-modal="true" aria-label="Game panel"><div id="dialogContent"></div></section></div>
-<div id="tutorial" class="tutorial" role="dialog" aria-modal="true" aria-label="First-time player tutorial" hidden></div>
-<div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#30255b" />
+    <title>Bangalore Raid</title>
+    <link rel="icon" href="assets/pictures/raider.png" />
+    <link rel="stylesheet" href="styles/style.css" />
+    <link rel="stylesheet" href="styles/adventure.css" />
+    <link rel="stylesheet" href="styles/battle-map.css" />
+    <link rel="stylesheet" href="styles/city.css" />
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true">
+      <symbol id="i-sword" viewBox="0 0 24 24"><path d="M20 4 10 14M20 4h-4L8.5 11.5M20 4v4l-7.5 7.5M6 11l7 7M9 15l-5 5" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20S4 15 4 9.5A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 20 9.5C20 15 12 20 12 20z" /></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l2.7 6 6.3.6-4.8 4.3 1.5 6.4L12 17l-5.7 3.3 1.5-6.4L3 9.6 9.3 9z" /></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v4M8 20h8" /></symbol>
+      <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="7" width="10" height="13" rx="2" /><path d="M9 4h8a2 2 0 0 1 2 2v10" /></symbol>
+      <symbol id="i-office" viewBox="0 0 24 24"><path d="M5 21V4h10v17M15 9h4v12M3 21h18M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1" /></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" /></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v5M16.5 18.5h5" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a3 3 0 0 1 3-2h5v16H7a3 3 0 0 0-3 2zM20 5a3 3 0 0 0-3-2h-5v16h5a3 3 0 0 1 3 2z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="1.5" /><path stroke-width="3.5" d="M12 3.5v1M12 19.5v1M3.5 12h1M19.5 12h1M6 6l.7.7M17.3 17.3l.7.7M6 18l.7-.7M17.3 6.7l.7-.7" /></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /><path d="M12 2v6M12 16v6M2 12h6M16 12h6" /></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" /></symbol>
+      <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="6" y="3" width="13" height="18" rx="2" /><path d="M4 7h4M4 12h4M4 17h4M11 8h5M11 12h5" /></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 8h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2" /></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2L5 14h6l-1 8 8-12h-6z" /></symbol>
+      <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z" /></symbol>
+      <symbol id="i-picture" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M4 18l5-5 4 4 3-3 4 4" /></symbol>
+    </svg>
+    <div id="app">
+      <header>
+        <button class="brand" data-action="world">
+          <span class="brandmark">BR</span>
+          <span>BANGALORE<span class="accent"> RAID</span><small>Take back your city!</small></span>
+        </button>
+        <div class="topstats">
+          <div class="stat">
+            <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-cards"></use></svg></span>
+            <span><b id="cardCount">8</b><small>Cards</small></span>
+          </div>
+          <div class="stat">
+            <span class="stat-icon gold"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
+            <span><b id="winCount">0</b><small>Raids won</small></span>
+          </div>
+          <button class="iconbtn help-btn" data-action="tutorial" aria-label="Replay tutorial" title="Replay tutorial">?</button>
+          <button class="iconbtn" data-action="settings" aria-label="Settings" title="Settings">
+            <svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg>
+          </button>
+        </div>
+      </header>
+      <main>
+        <section class="world" id="worldPanel" aria-label="City">
+          <canvas
+            id="cityCanvas"
+            role="img"
+            aria-label="City map. Click a road to walk there, or use the arrow keys or W, A, S and D. Drag to look around."
+          ></canvas>
+          <div id="adventureWorld" class="adventure-world" hidden>
+            <div class="art-vignette"></div>
+            <div id="artPins" class="art-pins"></div>
+          </div>
+          <div class="maphead">
+            <div class="location">
+              <div class="eyebrow">
+                <span class="live-dot"></span><span id="phaseText">Day phase</span><span id="mapStatus"></span>
+              </div>
+              <h1><span id="mapName">Bangalore</span><span class="accent">!</span></h1>
+            </div>
+            <div class="view-modes" role="group" aria-label="World view">
+              <button data-action="view-city" id="cityMode" aria-pressed="true">
+                <svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> City map
+              </button>
+              <button data-action="view-art" id="artMode" aria-pressed="false">
+                <svg class="ico" aria-hidden="true"><use href="#i-picture"></use></svg> Adventure
+              </button>
+            </div>
+            <div class="maptools">
+              <button class="mapbtn" data-action="lighting" id="lightBtn" aria-label="Toggle day and night" title="Day / night"></button>
+              <button class="mapbtn live-control" data-action="recenter" aria-label="Recenter" title="Recenter">
+                <svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg>
+              </button>
+              <button class="mapbtn live-control" data-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+              <button class="mapbtn live-control" data-action="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+            </div>
+          </div>
+          <div class="map-bottom">
+            <div class="maplegend" aria-label="Map marker colours">
+              <span class="legend-attack"><svg class="ico" aria-hidden="true"><use href="#i-sword"></use></svg> Attack</span>
+              <span class="legend-shield"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Shield</span>
+              <span class="legend-heal"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Heal</span>
+              <span class="legend-boss"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> Boss</span>
+            </div>
+            <button class="ghost" data-action="office">
+              <svg class="ico" aria-hidden="true"><use href="#i-office"></use></svg> Office
+            </button>
+          </div>
+          <div class="demo-credit" id="demoCredit" role="status"></div>
+        </section>
+        <aside class="sidebar">
+          <div class="side-scroll">
+            <div class="mission">
+              <div class="sectionlabel">FIRST RAID <span id="missionNum">0 / 3</span></div>
+              <div class="progress"><div id="missionBar"></div></div>
+              <div id="missionSteps"></div>
+            </div>
+            <div class="sectiontitle"><h3>Nearby loot</h3><span id="spawnCount" class="smallpill">0</span></div>
+            <div id="nearbyList"></div>
+            <div class="sectiontitle"><h3>Nearby boss</h3></div>
+            <div id="nearbyBoss"></div>
+            <button class="text-button" data-action="bosses">See all bosses</button>
+            <div class="how-to">
+              <h3>Know your cards</h3>
+              <div>
+                <strong class="legend-attack"><svg class="ico" aria-hidden="true"><use href="#i-sword"></use></svg> Attack</strong><span>Damage the boss</span>
+              </div>
+              <div>
+                <strong class="legend-shield"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Shield</strong><span>Block the next hit</span>
+              </div>
+              <div>
+                <strong class="legend-heal"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Heal</strong><span>Restore your HP</span>
+              </div>
+            </div>
+          </div>
+          <div class="sidebar-foot">Runs offline. Your progress stays in this browser.</div>
+        </aside>
+      </main>
+      <nav aria-label="Game navigation">
+        <button data-action="bosses">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-sword"></use></svg></span> Raids
+        </button>
+        <button data-action="collection">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-cards"></use></svg></span> Deck <b id="navCount">8</b>
+        </button>
+        <button data-action="world" class="navactive">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg></span> Map
+        </button>
+        <button data-action="fusion">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-spark"></use></svg></span> Fuse
+        </button>
+        <button data-action="book">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-book"></use></svg></span> Book
+        </button>
+      </nav>
+    </div>
+    <div id="modal" class="modal" hidden>
+      <div class="modal-backdrop" data-action="close"></div>
+      <section id="dialog" class="dialog" role="dialog" aria-modal="true" aria-label="Game panel">
+        <div id="dialogContent"></div>
+      </section>
+    </div>
+    <div id="tutorial" class="tutorial" role="dialog" aria-modal="true" aria-label="First-time player tutorial" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

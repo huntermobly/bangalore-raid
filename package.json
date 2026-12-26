@@ -1,25 +1,24 @@
 {
   "name": "bangalore-raid",
   "version": "1.0.0",
-  "description": "An anime-inspired Bengaluru city raid game powered by Mappls World",
-  "main": "src/index.html",
+  "description": "An anime-inspired Bengaluru city raid card game with an offline city map and bot raiders",
+  "main": "src/app.js",
+  "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "start": "node scripts/serve.mjs",
     "dev": "node scripts/serve.mjs",
-    "start": "node scripts/serve.mjs"
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "keywords": [
-    "mappls",
     "game",
     "bengaluru",
     "card-game",
-    "3d"
+    "offline",
+    "bots"
   ],
   "author": "",
-  "license": "Apache-2.0",
-  "type": "module",
-  "dependencies": {
-    "@mapplsworld/immersive": "^0.2.0",
-    "@mapplsworld/maps-gl": "^1.7.1"
-  }
+  "license": "Apache-2.0"
 }

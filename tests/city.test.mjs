@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { INDIRANAGAR_BLOCK } from '../src/game/maps.js';
+import { BOSSES, makeCard, starter } from '../src/game/engine.js';
+import * as City from '../src/game/city.js';
+
+const { parseMap, createCity, findPath, tickCity, markSlain, canRaid } = City;
+const FOUR = ['paper', 'signal', 'roast', 'mosquito'];
+
+// A seeded generator (mulberry32) makes every run identical.
+const seeded = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const newCity = (seed = 1) => createCity(parseMap(INDIRANAGAR_BLOCK), seeded(seed));
+const bossDef = (id) => BOSSES.find((b) => b.id === id);
+const run = (city, ticks, options) => {
+  const events = [];
+  for (let i = 0; i < ticks; i++) events.push(...tickCity(city, options));
+  return events;
+};
+// Walks the player to a target and returns everything that happened on the way.
+const walk = (city, target) => {
+  city.player.path = findPath(city, city.player, target);
+  return run(city, city.player.path.length);
+};
+const noBots = () => createCity(parseMap({ ...INDIRANAGAR_BLOCK, bots: [] }), seeded(1));
+
+test('the built-in map is valid and holds all five bosses', () => {
+  const map = parseMap(INDIRANAGAR_BLOCK);
+  assert.deepEqual([map.w, map.h], [24, 16]);
+  assert.deepEqual(map.bosses.map((b) => b.id).sort(), BOSSES.map((b) => b.id).sort());
+  assert.equal(map.bots.length, 3);
+});
+
+test('a broken map is refused with the reason', () => {
+  const base = INDIRANAGAR_BLOCK;
+  const refuses = (change, reason) => assert.throws(() => parseMap({ ...base, ...change }), reason);
+  assert.throws(() => parseMap(null), /JSON object/);
+  refuses({ rows: ['===', '==='] }, /between 5 and 40 rows/);
+  refuses({ rows: [...base.rows.slice(1), '==='] }, /with 24 tiles/);
+  refuses({ rows: ['X' + base.rows[0].slice(1), ...base.rows.slice(1)] }, /Unknown tile "X" in row 0/);
+  refuses({ player: { x: 0, y: 0 } }, /player start must be on a road/);
+  refuses({ bots: 'three' }, /"bots" must be a list/);
+  refuses({ loot: [{ x: 4, y: 3, item: 'Laser sword' }] }, /unknown item "Laser sword"/);
+  refuses({ bosses: [{ id: 'dragon', x: 4, y: 3 }] }, /unknown id "dragon"/);
+  refuses(
+    {
+      bosses: [
+        { id: 'paper', x: 4, y: 3 },
+        { id: 'paper', x: 5, y: 3 },
+      ],
+    },
+    /only once/,
+  );
+  refuses({ bosses: [] }, /at least one boss/);
+  refuses({ places: [{ kind: 'castle', x: 1, y: 1 }] }, /unknown kind "castle"/);
+});
+
+test('loot, bosses and bots that nobody can reach are refused', () => {
+  const rows = ['=====', '=====', '#####', '=====', '====='];
+  const map = { rows, player: { x: 0, y: 0 }, bosses: [{ id: 'paper', x: 4, y: 0 }] };
+  assert.equal(parseMap(map).bosses.length, 1);
+  assert.throws(() => parseMap({ ...map, loot: [{ x: 0, y: 4, item: 'Mug' }] }), /cannot be reached/);
+});
+
+test('a map survives being written to JSON and read back', () => {
+  const map = parseMap(INDIRANAGAR_BLOCK);
+  assert.deepEqual(parseMap(JSON.parse(City.mapToJSON(map))), map);
+});
+
+test('paths are connected, walkable and as short as possible', () => {
+  const city = newCity();
+  const to = { x: 22, y: 15 };
+  const path = findPath(city, city.player, to);
+  let at = city.player;
+  for (const step of path) {
+    assert.equal(Math.abs(step.x - at.x) + Math.abs(step.y - at.y), 1);
+    assert.ok(City.isWalkable(city.map, step.x, step.y));
+    at = step;
+  }
+  assert.deepEqual({ x: at.x, y: at.y }, to);
+  assert.equal(findPath(city, to, city.player).length, path.length);
+  assert.deepEqual(findPath(city, city.player, city.player), []);
+  assert.equal(findPath(city, city.player, { x: 0, y: 0 }), null);
+});
+
+test('the player collects loot by walking over it, and it returns later', () => {
+  const city = noBots();
+  const mug = city.loot.find((l) => l.item === 'Mug');
+  const events = walk(city, mug);
+  assert.deepEqual(events.at(-1), { type: 'loot', who: 'You', item: 'Mug' });
+  assert.equal(mug.takenBy, 'You');
+  walk(city, { x: 7, y: 15 }); // step off the tile
+  assert.ok(run(city, 60).some((e) => e.type === 'loot-return' && e.item === 'Mug'));
+  assert.equal(mug.takenBy, null);
+});
+
+test('passing a boss is safe, stopping on it opens the raid', () => {
+  const city = noBots();
+  const signal = city.bosses.find((b) => b.id === 'signal');
+  const past = walk(city, { x: signal.x + 3, y: signal.y });
+  assert.ok(!past.some((e) => e.type === 'arrive-boss'));
+  assert.deepEqual(walk(city, signal).at(-1), { type: 'arrive-boss', bossId: 'signal' });
+});
+
+test('the player waits while a menu is open and the bots carry on', () => {
+  const city = newCity();
+  city.player.path = findPath(city, city.player, { x: 10, y: 8 });
+  const start = city.bots.map((b) => [b.x, b.y].join());
+  run(city, 4, { playerActive: false });
+  assert.deepEqual([city.player.x, city.player.y], [7, 8]);
+  assert.notDeepEqual(
+    city.bots.map((b) => [b.x, b.y].join()),
+    start,
+  );
+});
+
+test('a cleared boss stays away for a minute and then returns', () => {
+  const city = noBots();
+  assert.equal(markSlain(city, 'signal', 'You'), true);
+  assert.equal(markSlain(city, 'signal', 'Bot 1'), false, 'only the first win counts');
+  const signal = city.bosses.find((b) => b.id === 'signal');
+  assert.equal(City.secondsUntilReturn(city, signal), 60);
+  run(city, 119);
+  assert.equal(signal.slainBy, 'You');
+  assert.deepEqual(run(city, 1), [{ type: 'boss-return', bossId: 'signal' }]);
+  assert.equal(signal.slainBy, null);
+});
+
+test('Silk Board Jam needs four other wins and a level 2-3 deck', () => {
+  const blackout = bossDef('blackout');
+  const strong = [3, 3, 3, 3, 2, 2, 2, 2].map((level) => makeCard('Pen', level));
+  const beaten = Object.fromEntries(FOUR.map((id) => [id, true]));
+  assert.equal(canRaid({ deck: starter(), defeated: beaten }, blackout), false);
+  assert.equal(canRaid({ deck: strong, defeated: { ...beaten, roast: false } }, blackout), false);
+  assert.equal(canRaid({ deck: strong, defeated: beaten }, blackout), true);
+});
+
+test('bots keep raiding for an hour, with legal decks, and can beat every boss', () => {
+  const HOUR = (60 * 60 * 1000) / City.TICK_MS;
+  for (const seed of [1, 2, 3]) {
+    const city = newCity(seed);
+    const wins = new Set();
+    let lastRaid = 0;
+    for (let tick = 0; tick < HOUR; tick++) {
+      for (const event of tickCity(city, { playerActive: false })) {
+        if (event.type !== 'raid') continue;
+        lastRaid = tick;
+        if (event.won) wins.add(event.bossId);
+      }
+      for (const bot of city.bots) {
+        assert.ok(City.isWalkable(city.map, bot.x, bot.y));
+        assert.equal(new Set(bot.deck.map((c) => c.id)).size, 8, 'eight different cards');
+        if (bot.raid?.bossId === 'blackout') assert.ok(FOUR.every((id) => bot.defeated[id]));
+      }
+    }
+    assert.equal(wins.size, BOSSES.length, `seed ${seed}: every boss falls at least once`);
+    assert.ok(lastRaid > HOUR * 0.9, `seed ${seed}: raids go on until the end`);
+  }
+});
+
+test('the same seed gives the same city, move for move', () => {
+  const play = () => {
+    const city = newCity(42);
+    // Card ids are random by design, so compare what happened and where everyone ended up.
+    return [run(city, 2000), city.bots.map((b) => [b.x, b.y, b.wins, b.fusions]), city.vehicles];
+  };
+  assert.deepEqual(play(), play());
+});

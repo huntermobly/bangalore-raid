@@ -1,0 +1,109 @@
+/* The offline city view: icons, the floating map bars and the map canvas. */
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#cityCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+  touch-action: none;
+}
+.adventure-world[hidden] {
+  display: none;
+}
+
+.maphead {
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.location {
+  padding: 6px 14px 7px;
+  max-width: 100%;
+}
+.location h1 {
+  font-size: 20px;
+  margin: 2px 0 0;
+}
+.location .eyebrow {
+  text-transform: uppercase;
+}
+.view-modes {
+  position: static;
+  pointer-events: auto;
+}
+.maptools {
+  flex-direction: row;
+  align-items: center;
+  margin-left: auto;
+}
+.map-bottom {
+  bottom: 26px;
+  padding: 4px 10px;
+}
+.demo-credit {
+  left: 10px;
+  bottom: 5px;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.maplegend .ico {
+  width: 1.25em;
+  height: 1.25em;
+}
+nav button span .ico {
+  display: block;
+  margin: 0 auto;
+}
+header .gold {
+  color: #ffd461 !important;
+}
+.check {
+  color: #3c2857;
+}
+#mapFile {
+  margin-bottom: 14px;
+}
+.map-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+@media (max-width: 670px) {
+  .location {
+    padding: 5px 10px 6px;
+  }
+  .location h1 {
+    font-size: 16px;
+  }
+  .location #mapStatus {
+    display: none;
+  }
+  .view-modes {
+    order: 3;
+  }
+}
