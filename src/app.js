@@ -1,77 +1,38 @@
-// Entry point: connects the screens, the city and the tutorial to the page.
-import { fuse, makeCard } from './game/engine.js';
-import { state, save, addCard, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
-import { actions as cardActions, cardHTML, clearFusion } from './ui/cards.js';
+// Entry point: connects the page's buttons, keys and saved progress to the screens and the city.
+import { state, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
+import { actions as cardActions, clearFusion } from './ui/cards.js';
 import { close, dialog } from './ui/dialog.js';
-import { $, toast } from './ui/dom.js';
+import { $ } from './ui/dom.js';
 import { refreshHud } from './ui/hud.js';
 import { actions as officeActions } from './ui/office.js';
 import { abandonRaid, actions as raidActions } from './ui/raid.js';
 import { actions as settingsActions, loadMapFile } from './ui/settings.js';
-import { initTutorial } from './ui/tutorial.js';
+import { actions as lessonActions, lesson, startLesson } from './ui/tutorial.js';
 import { actions as worldActions, press, release, releaseAll, restart, startWorld } from './ui/world.js';
 import './ui/model-renderer.js';
 
-const tutorial = initTutorial({
-  getState: () => state,
-  saveState: save,
-  cardHTML,
-  lock(on) {
-    if (on) close();
-    $('#app').inert = on;
-  },
-  finish(completed) {
-    if (!state.tutorialReward) giveTutorialReward();
-    state.tutorialReward = true;
-    state.tutorialDone = true;
-    delete state.tutorial;
-    refreshHud();
-    toast(
-      completed
-        ? 'Training complete! Twin Quill and Filter Coffee added.'
-        : 'Welcome to Bangalore! Your starter cards are ready.',
-    );
-  },
-});
-
-function giveTutorialReward() {
-  const quill = fuse(makeCard('Pen'), makeCard('Pencil'));
-  state.cards.push(quill);
-  const coffee = addCard('Filter coffee');
-  // A player who has not touched their deck yet gets the new cards swapped in.
-  if (state.wins || state.fusions || state.collected || state.deck.length !== 8) return;
-  for (const [type, card] of [
-    ['attack', quill],
-    ['heal', coffee],
-  ]) {
-    const slot = state.deck.findIndex((id) => state.cards.find((c) => c.id === id)?.values[type]);
-    if (slot >= 0) state.deck[slot] = card.id;
-  }
-}
-
+// A button names its action in data-action, and what it acts on in data-id.
 const actions = {
   ...cardActions,
+  ...lessonActions,
   ...officeActions,
   ...raidActions,
   ...settingsActions,
   ...worldActions,
   close,
   world: close,
-  tutorial: () => tutorial.start(true),
   reset() {
     resetProgress();
     abandonRaid();
     clearFusion();
     restart();
-    refreshHud();
-    close();
-    tutorial.start();
+    startLesson();
   },
 };
 
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-action]');
-  if (button && !button.disabled) actions[button.dataset.action]?.(button.dataset.id);
+  if (button && !button.disabled) actions[button.dataset.action](button.dataset.id);
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -95,7 +56,7 @@ const STEPS = {
   d: [1, 0],
 };
 document.addEventListener('keydown', (e) => {
-  if (tutorial.isOpen()) return;
+  if (lesson.open) return;
   if (dialog.name) {
     if (e.key === 'Escape') close();
     return;
@@ -113,5 +74,5 @@ setSaveWarning(() => {
 });
 followOtherTabs();
 refreshHud();
-startWorld(tutorial.isOpen);
-if (!state.tutorialDone || state.tutorial) tutorial.start();
+startWorld();
+if (!state.tutorialDone || state.tutorial) startLesson();

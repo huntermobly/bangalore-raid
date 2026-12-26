@@ -24,6 +24,7 @@ import { $, icon, refill, toast, typeIcon } from './dom.js';
 import { gain } from './hud.js';
 import { office } from './office.js';
 import { bossList, connectCity, startFight } from './raid.js';
+import { lesson } from './tutorial.js';
 
 const BUILT_IN = parseMap(BANGALORE_BLOCK);
 const BEHIND_WINDOW_MS = 100; // how often the map is drawn while a window covers it
@@ -336,7 +337,7 @@ export const actions = {
 
 // ---- The game loop ---------------------------------------------------------
 
-export function startWorld(isPaused) {
+export function startWorld() {
   if (state.customMap) {
     try {
       world.map = parseMap(state.customMap);
@@ -358,12 +359,12 @@ export function startWorld(isPaused) {
   bindPointer();
   const observer = new ResizeObserver(measure);
   for (const part of ['#worldPanel', '.maphead', '.map-bottom']) observer.observe($(part));
-  runLoop(isPaused);
+  runLoop();
 }
 
 // Everyone moves in steps of TICK_MS, and drawing slides them in between. The city keeps its own
 // time and goes on behind an open window. The player starts a step as soon as there is one to take.
-function runLoop(isPaused) {
+function runLoop() {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const isWalking = ({ x, y, fromX, fromY }) => x !== fromX || y !== fromY;
   let ticked = performance.now();
@@ -374,7 +375,7 @@ function runLoop(isPaused) {
 
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
-    if (isPaused()) {
+    if (lesson.open) {
       ticked = now; // the lesson covers the page, so the city waits
       return;
     }

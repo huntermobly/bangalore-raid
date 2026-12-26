@@ -47,8 +47,7 @@ function loadState() {
     viewMode: saved.viewMode === 'art' ? 'art' : 'city',
   };
   // Settings of features that no longer exist.
-  delete loaded.key;
-  delete loaded.quality;
+  for (const old of ['key', 'quality', 'tutorialReward']) delete loaded[old];
   return loaded;
 }
 

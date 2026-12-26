@@ -1333,11 +1333,11 @@ nav b {
 .practice-hand .card-description {
   font-size: 11px;
 }
-.practice-row .primary {
+.practice-row button {
   font-size: 13px;
   padding: 8px 12px;
 }
-.practice-row [data-t='auto'] {
+.practice-row .chip {
   background: #f9efff;
   border-color: #9d80d0;
   color: #4a3072;
@@ -1794,7 +1794,7 @@ nav b {
     gap: 4px;
     flex-wrap: wrap;
   }
-  .practice-row .primary {
+  .practice-row button {
     font-size: 12px;
     padding: 7px 9px;
   }
@@ -2098,11 +2098,11 @@ raid-model.model-ready .model-fallback {
 .practice-fuse-card .fuse-art img {
   object-fit: contain;
 }
-.location-raider {
+.walk-raider {
   width: 130px;
   height: 155px;
 }
-.location-consent {
+.walk-card {
   display: grid;
   gap: 10px;
   background: #fff7e4;
@@ -2114,15 +2114,15 @@ raid-model.model-ready .model-fallback {
   max-width: 380px;
   text-align: center;
 }
-.location-consent h2 {
+.walk-card h2 {
   font-size: 22px;
 }
-.location-consent p {
+.walk-card p {
   font-size: 13px;
   line-height: 1.4;
   color: #675378;
 }
-.location-consent button {
+.walk-card button {
   width: 100%;
   justify-content: center;
 }
@@ -2162,11 +2162,6 @@ raid-model.model-ready .model-fallback {
   color: #fff;
   background: #6d5a92;
   font-size: 12px;
-}
-.goal-ladder .cleared {
-  background: #52c78c;
-  color: #244d34;
-  border-color: #d2ffd9;
 }
 .goal-ladder .final {
   background: #ffd45a;
@@ -2249,7 +2244,7 @@ raid-model.model-ready .model-fallback {
   .goal-scene {
     gap: 6px;
   }
-  .location-raider {
+  .walk-raider {
     width: 95px;
     height: 105px;
   }
