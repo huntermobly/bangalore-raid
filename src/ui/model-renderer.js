@@ -1,8 +1,8 @@
 // Lightweight glTF 2.0 binary renderer for the supplied unlit, textured, node-animated models.
 // No external scripts, CDN, or engine downloads are required.
-import { ASSETS } from './assets.js';
-const models = new Set(ASSETS.map((x) => x.id));
+const FRAME_MS = 28; // about 30 pictures a second
 const cache = new Map();
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const I = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const mul = (a, b) => {
   const o = new Float32Array(16);
@@ -18,7 +18,7 @@ const tr = (x, y, z) => {
   return m;
 };
 function trs(p = [0, 0, 0], q = [0, 0, 0, 1], s = [1, 1, 1]) {
-  let [x, y, z, w] = q,
+  const [x, y, z, w] = q,
     xx = x * x,
     yy = y * y,
     zz = z * z,
@@ -55,7 +55,7 @@ const transform = (m, x, y, z) => [
 ];
 const dims = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const ctor = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array };
-export function parseGLB(buf) {
+function parseGLB(buf) {
   const v = new DataView(buf);
   if (v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2) throw Error('Unsupported GLB');
   const size = v.getUint32(12, true),
@@ -69,22 +69,22 @@ function access(data, index) {
     C = ctor[a.componentType];
   return new C(data.buf, data.bin + (v.byteOffset || 0) + (a.byteOffset || 0), a.count * dims[a.type]);
 }
-async function load(id) {
-  if (!cache.has(id))
-    cache.set(
-      id,
-      fetch('assets/models/' + id + '.glb')
-        .then((r) => {
-          if (!r.ok) throw Error('Model not available');
-          return r.arrayBuffer();
-        })
-        .then(parseGLB),
-    );
+async function fetchModel(id) {
+  const response = await fetch('assets/models/' + id + '.glb');
+  if (!response.ok) throw Error('Model not available');
+  return parseGLB(await response.arrayBuffer());
+}
+function load(id) {
+  if (!cache.has(id)) {
+    const loading = fetchModel(id);
+    cache.set(id, loading);
+    loading.catch(() => cache.delete(id)); // so that the next raid can try again
+  }
   return cache.get(id);
 }
 function bindShader(gl) {
   const shader = (type, src) => {
-    let s = gl.createShader(type);
+    const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
@@ -98,7 +98,7 @@ function bindShader(gl) {
       gl.FRAGMENT_SHADER,
       '#version 300 es\nprecision mediump float;in vec2 tex;in vec4 vertexTint;uniform sampler2D image;uniform vec4 factor;out vec4 color;void main(){color=texture(image,tex)*factor*vertexTint;if(color.a<0.04)discard;}',
     );
-  let p = gl.createProgram();
+  const p = gl.createProgram();
   gl.attachShader(p, v);
   gl.attachShader(p, f);
   gl.linkProgram(p);
@@ -155,12 +155,9 @@ async function build(gl, data, animName) {
     m.primitives.map((p) => {
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
-      let buffers = [];
-      const append = (attr, loc, count) => {
-        if (attr == null) {
-          gl.disableVertexAttribArray(loc);
-          return;
-        }
+      const buffers = [];
+      const append = (attr, loc) => {
+        if (attr == null) return;
         const accessor = j.accessors[attr],
           a = access(data, attr),
           b = gl.createBuffer();
@@ -170,22 +167,22 @@ async function build(gl, data, animName) {
         gl.enableVertexAttribArray(loc);
         gl.vertexAttribPointer(
           loc,
-          dims[accessor.type] || count,
+          dims[accessor.type],
           accessor.componentType,
           !!accessor.normalized,
           0,
           0,
         );
       };
-      append(p.attributes.POSITION, pos, 3);
-      append(p.attributes.TEXCOORD_0, uv, 2);
-      append(p.attributes.COLOR_0, tint, 4);
-      let index = access(data, p.indices),
+      append(p.attributes.POSITION, pos);
+      append(p.attributes.TEXCOORD_0, uv);
+      append(p.attributes.COLOR_0, tint);
+      const index = access(data, p.indices),
         ib = gl.createBuffer();
       buffers.push(ib);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-      let mat = j.materials[p.material] || {},
+      const mat = j.materials[p.material] || {},
         base = mat.pbrMetallicRoughness || {},
         tex = textures[j.textures?.[base.baseColorTexture?.index]?.source] || white;
       return {
@@ -203,7 +200,7 @@ async function build(gl, data, animName) {
     }),
   );
   const roots = j.scenes[j.scene || 0].nodes;
-  let lo = [Infinity, Infinity, Infinity],
+  const lo = [Infinity, Infinity, Infinity],
     hi = [-Infinity, -Infinity, -Infinity];
   function tree(nodes, cb, overrides = {}) {
     function visit(index, parent) {
@@ -221,10 +218,10 @@ async function build(gl, data, animName) {
   tree(roots, (mesh, m) => {
     for (const p of views[mesh]) {
       const { min, max } = p.box;
-      for (let x of [min[0], max[0]])
-        for (let y of [min[1], max[1]])
-          for (let z of [min[2], max[2]]) {
-            let pt = transform(m, x, y, z);
+      for (const x of [min[0], max[0]])
+        for (const y of [min[1], max[1]])
+          for (const z of [min[2], max[2]]) {
+            const pt = transform(m, x, y, z);
             for (let n = 0; n < 3; n++) {
               lo[n] = Math.min(lo[n], pt[n]);
               hi[n] = Math.max(hi[n], pt[n]);
@@ -253,31 +250,30 @@ async function build(gl, data, animName) {
       };
     }) || [];
   const duration = Math.max(0, ...tracks.map((t) => t.input[t.input.length - 1] || 0));
+  // Where every animated part is at a moment: the two nearest keyframes, blended.
   function motion(time) {
-    let o = {};
-    if (!duration) return o;
+    const parts = {};
+    if (!duration) return parts;
     time %= duration;
-    for (const t of tracks) {
+    for (const { node, path, input, output, size, interpolation } of tracks) {
       let i = 0;
-      while (i < t.input.length - 2 && t.input[i + 1] < time) i++;
-      let k = Math.min(i + 1, t.input.length - 1),
-        ratio =
-          t.input[k] === t.input[i]
-            ? 0
-            : Math.max(0, Math.min(1, (time - t.input[i]) / (t.input[k] - t.input[i])));
-      if (t.interpolation === 'STEP') ratio = 0;
-      const a = t.output.slice(i * t.size, (i + 1) * t.size),
-        b = t.output.slice(k * t.size, (k + 1) * t.size);
-      if (t.path === 'rotation' && a.reduce((s, x, i) => s + x * b[i], 0) < 0)
-        for (let i = 0; i < b.length; i++) b[i] = -b[i];
-      let v = Array.from(a, (x, n) => x + (b[n] - x) * ratio);
-      if (t.path === 'rotation') {
-        let l = Math.hypot(...v) || 1;
-        v = v.map((x) => x / l);
+      while (i < input.length - 2 && input[i + 1] < time) i++;
+      const k = Math.min(i + 1, input.length - 1);
+      const span = input[k] - input[i];
+      const between = span && interpolation !== 'STEP' ? Math.max(0, Math.min(1, (time - input[i]) / span)) : 0;
+      const from = output.slice(i * size, (i + 1) * size);
+      const to = output.slice(k * size, (k + 1) * size);
+      // A rotation and its negative mean the same, so take the short way round.
+      const dot = from.reduce((sum, x, n) => sum + x * to[n], 0);
+      const sign = path === 'rotation' && dot < 0 ? -1 : 1;
+      let value = Array.from(from, (x, n) => x + (sign * to[n] - x) * between);
+      if (path === 'rotation') {
+        const length = Math.hypot(...value) || 1;
+        value = value.map((x) => x / length);
       }
-      (o[t.node] ??= {})[t.path] = v;
+      (parts[node] ??= {})[path] = value;
     }
-    return o;
+    return parts;
   }
   function frame(angle, w, h, time) {
     gl.viewport(0, 0, w, h);
@@ -287,7 +283,7 @@ async function build(gl, data, animName) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(program);
-    let clip = I();
+    const clip = I();
     const scale = 1.66 / Math.max(height, (width * h) / w, 0.01);
     clip[0] = (scale * h) / w;
     clip[5] = scale;
@@ -297,7 +293,7 @@ async function build(gl, data, animName) {
       roots,
       (mesh, m) => {
         gl.uniformMatrix4fv(matrix, false, mul(world, m));
-        for (let p of views[mesh]) {
+        for (const p of views[mesh]) {
           if (p.double) gl.disable(gl.CULL_FACE);
           else {
             gl.enable(gl.CULL_FACE);
@@ -318,8 +314,8 @@ async function build(gl, data, animName) {
   return {
     frame,
     dispose() {
-      for (let m of views)
-        for (let p of m) {
+      for (const m of views)
+        for (const p of m) {
           gl.deleteVertexArray(p.vao);
           p.buffers.forEach((b) => gl.deleteBuffer(b));
         }
@@ -333,14 +329,14 @@ class RaidModel extends HTMLElement {
   connectedCallback() {
     if (this.running) return;
     this.running = true;
-    this.angle = 0.08;
     this.offset = 0;
+    this.drawn = 0;
     this.canvas = this.querySelector('canvas');
-    this.observe = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && !this.loaded) this.start();
-      this.visible = entries.some((e) => e.isIntersecting);
+    this.observer = new IntersectionObserver((entries) => {
+      this.visible = entries.at(-1).isIntersecting;
+      if (this.visible && !this.loaded) this.start();
     });
-    this.observe.observe(this);
+    this.observer.observe(this);
     this.addEventListener('pointerdown', this.down);
     this.addEventListener('pointermove', this.move);
     this.addEventListener('pointerup', this.up);
@@ -361,16 +357,11 @@ class RaidModel extends HTMLElement {
   };
   async start() {
     this.loaded = true;
-    const id = this.dataset.model;
-    if (!models.has(id) || !this.canvas) return;
     // Pages opened from disk may not load model files, so they keep the picture.
     if (location.protocol === 'file:') return;
+    const { model, animation } = this.dataset;
     try {
-      const gl = this.canvas.getContext('webgl2', {
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: false,
-      });
+      const gl = this.canvas.getContext('webgl2', { premultipliedAlpha: false });
       if (!gl) throw Error('WebGL2 unavailable');
       this.gl = gl;
       this.canvas.addEventListener(
@@ -383,48 +374,37 @@ class RaidModel extends HTMLElement {
         },
         { once: true },
       );
-      const data = await load(id);
+      const data = await load(model);
       if (!this.running) return;
-      const render = await build(gl, data, this.dataset.animation || 'Idle');
-      if (!this.running) {
-        render.dispose();
-        return;
-      }
-      this.renderer = render;
+      const renderer = await build(gl, data, animation);
+      if (!this.running) return renderer.dispose();
+      this.renderer = renderer;
       this.started = performance.now();
-      const tick = (now) => {
-        if (!this.running) return;
-        if (this.visible !== false && !document.hidden && now - (this.lastDraw || 0) > 28) {
-          this.lastDraw = now;
-          const r = this.getBoundingClientRect(),
-            d = Math.min(devicePixelRatio, 1.6),
-            w = Math.min(768, Math.max(1, Math.round(r.width * d))),
-            h = Math.min(768, Math.max(1, Math.round(r.height * d)));
-          if (this.canvas.width !== w || this.canvas.height !== h) {
-            this.canvas.width = w;
-            this.canvas.height = h;
-          }
-          let t = (now - this.started) / 1000;
-          render.frame(
-            this.offset +
-              (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(t * 0.7) * 0.26),
-            w,
-            h,
-            t,
-          );
-          if (!gl.isContextLost()) this.classList.add('model-ready');
-        }
-        this.raf = requestAnimationFrame(tick);
-      };
-      this.raf = requestAnimationFrame(tick);
+      this.raf = requestAnimationFrame(this.tick);
     } catch (e) {
-      console.warn('Model preview uses artwork:', id, e.message);
-      this.classList.remove('model-ready');
+      console.warn('Model preview uses artwork:', model, e.message);
     }
   }
+  tick = (now) => {
+    this.raf = requestAnimationFrame(this.tick);
+    if (!this.visible || now - this.drawn < FRAME_MS) return;
+    this.drawn = now;
+    const box = this.getBoundingClientRect();
+    const ratio = Math.min(devicePixelRatio, 1.6);
+    const size = (length) => Math.min(768, Math.max(1, Math.round(length * ratio)));
+    const [w, h] = [size(box.width), size(box.height)];
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    const time = (now - this.started) / 1000;
+    const sway = calm.matches ? 0 : Math.sin(time * 0.7) * 0.26;
+    this.renderer.frame(this.offset + sway, w, h, time);
+    if (!this.gl.isContextLost()) this.classList.add('model-ready');
+  };
   disconnectedCallback() {
     this.running = false;
-    this.observe?.disconnect();
+    this.observer.disconnect();
     cancelAnimationFrame(this.raf);
     this.renderer?.dispose();
     this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
