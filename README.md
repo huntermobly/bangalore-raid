@@ -31,7 +31,8 @@ cd bangalore-raid
 npm start
 ```
 
-Open **http://localhost:8080**. The game is tested on Linux with Chromium.
+Open **http://localhost:8080**, or use another port with `PORT=8081 npm start`. The game is tested in
+Chromium on Linux, at desktop and phone screen sizes.
 
 To play without a server, run `npm run build` and double-click `dist/index.html`. Opened that way, the
 game shows pictures in place of the rotating 3D models, because browsers do not let local pages load
@@ -43,9 +44,9 @@ The game is plain JavaScript, with no framework, game engine or 3D library. Thes
 
 | Part | What it does |
 | --- | --- |
-| [City simulation](src/game/city.js) | Moves walkers, loot, boss timers and traffic forward in half-second steps. With a fixed seed, a whole game replays move for move |
+| [City simulation](src/game/city.js) | Moves bots, traffic, loot and boss timers in half-second steps. The player has a separate clock, so a click or key press answers at once. With a fixed seed, a whole game replays move for move |
 | [Bot raiders](src/game/city.js) | Pick a target no other bot is after, take the shortest path, fuse spare cards, and fight turn by turn in the same combat engine as you |
-| [Combat engine](src/game/engine.js) | Holds the cards, fusion recipes, five bosses and turn rules. A raid is plain data, so an unfinished one survives a page reload |
+| [Combat engine](src/game/engine.js) | Holds 21 items, 13 fusion recipes, five bosses and the turn rules. A raid is plain data, so an unfinished one survives a page reload |
 | [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
 | [3D model viewer](src/ui/model-renderer.js) | Reads glTF files and draws them with its own WebGL2 shaders, matrix maths and animation |
 | [Map checker](src/game/city.js) | Refuses a custom map with mistakes or unreachable loot and bosses, and says what to fix |
@@ -67,35 +68,74 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 </tr>
 </table>
 
-1. **Walk** the city: click a road, or hold an arrow key or WASD. Drag to look around, scroll or pinch to zoom.
-2. **Collect** everyday items by walking over them. Each becomes a card.
-3. **Build** a deck of exactly eight different cards.
-4. **Fuse** two cards of the same level into a stronger one, up to level 3. Some pairs are secret recipes.
+```mermaid
+flowchart LR
+    WALK[Walk the city] --> LOOT[Collect loot]
+    LOOT --> FUSE[Fuse cards]
+    FUSE --> DECK[Build a deck<br>of 8 cards]
+    DECK --> RAID[Raid a boss]
+    RAID -- reward card --> FUSE
+    BOTS([Bot raiders]) -. race you .-> LOOT
+    BOTS -. race you .-> RAID
+```
+
+1. **Walk** the city: click or tap a road, or hold an arrow key or WASD. Drag to look around, scroll or
+   pinch to zoom.
+2. **Collect** everyday items by walking over them. Each becomes a card. The three rooms of the **Office**
+   hold more, and they refill every ten minutes.
+3. **Fuse** two cards of the same level into a stronger one.
+4. **Build** a deck of exactly eight cards, or let the game pick your strongest ones.
 5. **Raid** a boss by stopping on its tile. Draw four cards, play two, and act before the boss does. It
    shows its next move, so you can block in time.
 6. **Win** a reward card, and beat all four street bosses to unlock The Silk Board Jam.
 
+A short lesson teaches the rules on your first visit, with instructions in English, Kannada or Hindi. You
+can skip it, and the **?** button plays it again.
+
+### A raid, turn by turn
+
+```mermaid
+flowchart LR
+    DRAW[Draw 4 cards,<br>play 2] --> YOU[You heal<br>and attack]
+    YOU --> BOSS[The boss hits,<br>minus your shield]
+    BOSS -- next turn --> DRAW
+    YOU -- boss at 0 HP --> WIN([You win])
+    BOSS -- you at 0 HP --> LOSS([You lose])
+```
+
 | Rule | How it works |
 | --- | --- |
 | Health | You start each raid with 20 HP |
-| Hand | Draw 4 cards, play 2 each turn |
 | Matching types | +2 when both cards share a type |
-| Order | Your heal and attack come first, then the boss hits for its damage minus your shield |
 | Length | A raid ends as a loss after 40 turns, and you can give up at any time |
 | Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
 | Losing | You keep every card and can retry |
 
-A short lesson teaches the rules on your first visit, with instructions in English, Kannada or Hindi.
+### Fusion
+
+Two cards of one level become a single card of the next, up to level 3:
+
+| Level | Attack or Shield | Heal | Two types on one card |
+| :---: | :---: | :---: | :---: |
+| 1 | 3 | 2 | – |
+| 2 | 7 | 5 | 4 each, but 3 for Heal |
+| 3 | 15 | 11 | 8 each, but 6 for Heal |
+
+If a pair has three types, you choose the two to keep. Thirteen pairs of level 1 cards are recipes that
+make a card with its own name, and most of those are one point stronger. The lesson shows you the first:
+Pen and Pencil make the Twin Quill. The others are yours to find.
 
 ### The bosses
 
+Every boss repeats four moves: two hits, a turn of charging, and one big hit.
+
 <table>
 <tr>
-<td align="center" width="20%"><img src="src/assets/pictures/boss_paper_jam.png" alt="Paper Jam" width="115"><br><b>Paper Jam</b><br>25 HP</td>
-<td align="center" width="20%"><img src="src/assets/pictures/boss_auto_no.png" alt="The Auto That Said No" width="115"><br><b>The Auto That Said No</b><br>25 HP</td>
-<td align="center" width="20%"><img src="src/assets/pictures/boss_mosquito_queen.png" alt="The Mosquito Queen" width="115"><br><b>The Mosquito Queen</b><br>25 HP</td>
-<td align="center" width="20%"><img src="src/assets/pictures/boss_foam_monster.png" alt="The Foam Monster" width="115"><br><b>The Foam Monster</b><br>50 HP, needs four level 2 cards</td>
-<td align="center" width="20%"><img src="src/assets/pictures/boss_silk_board_jam.png" alt="The Silk Board Jam" width="115"><br><b>The Silk Board Jam</b><br>90 HP, needs four level 3 cards and the rest at level 2</td>
+<td align="center" valign="top" width="20%"><img src="src/assets/pictures/boss_paper_jam.png" alt="Paper Jam" width="115"><br><b>Paper Jam</b><br>25 HP<br>4, 4, charge, 8</td>
+<td align="center" valign="top" width="20%"><img src="src/assets/pictures/boss_auto_no.png" alt="The Auto That Said No" width="115"><br><b>The Auto That Said No</b><br>25 HP<br>4, 4, charge, 8</td>
+<td align="center" valign="top" width="20%"><img src="src/assets/pictures/boss_mosquito_queen.png" alt="The Mosquito Queen" width="115"><br><b>The Mosquito Queen</b><br>25 HP<br>4, 4, charge, 8</td>
+<td align="center" valign="top" width="20%"><img src="src/assets/pictures/boss_foam_monster.png" alt="The Foam Monster" width="115"><br><b>The Foam Monster</b><br>50 HP<br>6, 6, charge, 14<br>Needs four level 2 cards</td>
+<td align="center" valign="top" width="20%"><img src="src/assets/pictures/boss_silk_board_jam.png" alt="The Silk Board Jam" width="115"><br><b>The Silk Board Jam</b><br>90 HP<br>9, 9, charge, 22<br>Needs four level 3 cards and the rest at level 2</td>
 </tr>
 </table>
 
@@ -103,8 +143,17 @@ A short lesson teaches the rules on your first visit, with instructions in Engli
 
 Three bot raiders share the block with you. They follow the same rules as you do: they collect loot,
 fuse cards, need a legal deck, and fight each raid turn by turn in the same combat engine. You can watch
-a boss's health drop on the map while a bot fights it. Loot comes back after 20 seconds and a beaten boss
-after a minute, so the city never runs out of raids.
+a boss's health drop on the map while a bot fights it.
+
+Twice a second, each bot does the first thing on this list that fits:
+
+1. Play one turn of the raid it is in.
+2. Rest for a moment, after loot or a raid.
+3. Walk to the nearest boss it may raid, starting with those it has never beaten.
+4. Walk to the nearest loot that no other bot is after.
+5. Take a stroll.
+
+Loot comes back after 20 seconds and a beaten boss after a minute, so the city never runs out of raids.
 
 The **Adventure** button switches to an illustrated street, where you can collect loot and challenge a
 boss without walking.
@@ -146,7 +195,8 @@ for every field.
 
 Everything the game needs is in this repository. It has no map service, API key, account, tracker or npm
 dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
-training AI models or anything else. Progress and custom maps stay in your browser's local storage.
+training AI models or anything else. Progress and custom maps stay in your browser's local storage, and the
+game tells you if the browser cannot save them.
 
 To check this, disconnect from the network, then run `npm test` and `npm start`. The tests also fail if
 an external address or a location, camera or tracking API enters the source.
@@ -159,8 +209,9 @@ npm test
 
 The suite takes a few seconds and covers:
 
-- **Combat:** legal decks, turn order, shields, healing, draws and fusion.
-- **City:** map checks, shortest paths, loot, boss timers and who may raid which boss.
+- **Combat:** legal decks, turn order, shields, healing, draws, every fusion recipe, and raids that nobody
+  can win.
+- **City:** map checks, shortest paths, walking, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.
 - **Offline rules:** no outside addresses, no dependencies, a picture for every card and boss, working
