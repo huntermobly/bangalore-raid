@@ -54,10 +54,29 @@ function loadState() {
 
 export const state = loadState();
 
+let onSaveFailed = () => {};
+export const setSaveWarning = (handler) => (onSaveFailed = handler);
+
 export function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
+  } catch {
+    onSaveFailed();
+  }
+}
+
+// When another tab saves newer progress, start again from it. Otherwise this tab would later write
+// its older copy over it.
+export function followOtherTabs() {
+  let outdated = false;
+  const catchUp = () => {
+    if (outdated && !document.hidden) location.reload();
+  };
+  addEventListener('storage', (e) => {
+    outdated ||= e.key === STORAGE_KEY;
+    catchUp();
+  });
+  document.addEventListener('visibilitychange', catchUp);
 }
 
 // Clears progress but keeps the player's map and display choices.

@@ -1,6 +1,6 @@
 // Entry point: connects the screens, the city and the tutorial to the page.
 import { fuse, makeCard } from './game/engine.js';
-import { state, save, addCard, resetProgress } from './state.js';
+import { state, save, addCard, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
 import { actions as cardActions, cardHTML, clearFusion } from './ui/cards.js';
 import { close, dialog } from './ui/dialog.js';
 import { $, toast } from './ui/dom.js';
@@ -104,6 +104,10 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => release(STEPS[e.key.toLowerCase()]));
 addEventListener('blur', releaseAll);
 
+setSaveWarning(() => {
+  $('#saveNote').textContent = 'Progress is not being saved: this browser’s storage is full or blocked.';
+});
+followOtherTabs();
 refreshHud();
 startWorld(tutorial.isOpen);
 if (!state.tutorialDone || state.tutorial) tutorial.start();
