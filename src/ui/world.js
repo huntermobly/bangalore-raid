@@ -13,6 +13,7 @@ import {
   secondsUntilReturn,
   stepPlayer,
   tickCity,
+  ticksPerStep,
 } from '../game/city.js';
 import { BANGALORE_BLOCK } from '../game/maps.js';
 import { state, save } from '../state.js';
@@ -371,8 +372,9 @@ export function startWorld() {
   runLoop();
 }
 
-// Everyone moves in steps of TICK_MS, and drawing slides them in between. The city keeps its own
-// time and goes on behind an open window. The player starts a step as soon as there is one to take.
+// Everyone moves in steps, and drawing slides them in between. The city keeps its own time, goes on
+// behind an open window, and takes longer steps while the player has little XP. The player's steps
+// always last TICK_MS, and start as soon as there is one to take.
 function runLoop() {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const isWalking = ({ x, y, fromX, fromY }) => x !== fromX || y !== fromY;
@@ -380,7 +382,7 @@ function runLoop() {
   let stepped = -TICK_MS;
   let drawn = 0;
   // The start of the next step. After a pause, such as a hidden tab, time starts again from now.
-  const after = (start, now) => (now - start < 2 * TICK_MS ? start + TICK_MS : now);
+  const after = (start, now, length) => (now - start < 2 * length ? start + length : now);
 
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
@@ -388,14 +390,15 @@ function runLoop() {
       ticked = now; // the lesson covers the page, so the city waits
       return;
     }
-    if (now - ticked >= TICK_MS) {
-      ticked = after(ticked, now);
-      react(tickCity(world.city));
+    const ticks = ticksPerStep(state.xp);
+    if (now - ticked >= ticks * TICK_MS) {
+      ticked = after(ticked, now, ticks * TICK_MS);
+      react(tickCity(world.city, ticks));
       refreshWorld();
     }
     if (!dialog.name && now - stepped >= TICK_MS) {
       const { player } = world.city;
-      const start = isWalking(player) ? after(stepped, now) : now;
+      const start = isWalking(player) ? after(stepped, now, TICK_MS) : now;
       const events = stepPlayer(world.city, held.at(-1));
       if (isWalking(player)) stepped = start;
       if (events.length) {
@@ -405,9 +408,10 @@ function runLoop() {
     }
     if (inArt() || (dialog.name && now - drawn < BEHIND_WINDOW_MS)) return;
     drawn = now;
-    const progress = (start) => (calm.matches ? 1 : Math.min(1, Math.max(0, (now - start) / TICK_MS)));
-    view.cityStep = progress(ticked);
-    view.playerStep = progress(stepped);
+    const progress = (start, length) =>
+      calm.matches ? 1 : Math.min(1, Math.max(0, (now - start) / length));
+    view.cityStep = progress(ticked, ticks * TICK_MS);
+    view.playerStep = progress(stepped, TICK_MS);
     drawCity(canvas, world.city, view);
   });
 }

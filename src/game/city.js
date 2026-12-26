@@ -45,6 +45,8 @@ const MAX_BOTS = 6;
 const MAX_LOOT = 80;
 const MAX_PLACES = 80;
 const BOT_CARD_LIMIT = 16;
+// The city moves at half speed for a new player, and gets faster with every XP until this many.
+const FULL_SPEED_XP = 100;
 
 const tileOf = (map, x, y) => map.rows[y]?.[x];
 const samePlace = (a, b) => a.x === b.x && a.y === b.y;
@@ -262,9 +264,13 @@ export const canRaid = (raider, boss) => isOpen(boss, raider.defeated) && eligib
 
 // ---- One step of the world -------------------------------------------------
 
-// Moves everything except the player forward by one tick and returns what happened.
-export function tickCity(city) {
-  city.tick++;
+// How many ticks a step of the bots and the traffic lasts: 2 at the start, 1 at full speed.
+export const ticksPerStep = (xp) => 2 / (1 + Math.min(1, xp / FULL_SPEED_XP));
+
+// Moves everything except the player forward by one step and returns what happened. Loot, bosses and
+// rests go by the ticks that passed, so they take the same time however fast the city moves.
+export function tickCity(city, ticks = 1) {
+  city.tick += ticks;
   const events = [];
   for (const mover of [...city.bots, ...city.vehicles]) {
     mover.fromX = mover.x;
@@ -378,7 +384,7 @@ function chooseTarget(city, bot) {
   bot.path = open.length ? [open[Math.floor(city.rng() * open.length)]] : [];
 }
 
-// A bot raid plays out one combat turn per tick, so you can watch it on the map.
+// A bot raid plays out one combat turn per step, so you can watch it on the map.
 function fightOneTurn(city, bot, events) {
   const { bossId, battle } = bot.raid;
   const boss = city.bosses.find((b) => b.id === bossId);

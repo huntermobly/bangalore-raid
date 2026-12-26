@@ -39,8 +39,9 @@ unfinished raid can be saved and resumed.
 
 `createCity(map)` builds the state. Two functions move it forward, and both return a list of events:
 
-- `tickCity(city)` moves bots, traffic and timers by half a second. Its events include `loot`,
-  `raid-start`, `raid` and `boss-return`.
+- `tickCity(city, ticks)` moves bots and traffic by one step, and the timers by the half-seconds this
+  step lasted: `ticksPerStep(xp)` gives 2 for a new player, and 1 from 100 XP on. Its events include
+  `loot`, `raid-start`, `raid` and `boss-return`.
 - `stepPlayer(city, heading)` ends the player's last step and starts the next one. The player has a clock
   of their own, so a click or a key press answers at once. Its events include `loot`, `arrive-boss` and
   `arrive-place`.
@@ -49,7 +50,7 @@ The screens react to those events and never change bots, loot timing or bosses t
 
 A bot takes one decision at a time:
 
-1. Finish the raid it is in, one combat turn per tick.
+1. Finish the raid it is in, one combat turn per step.
 2. Rest for a moment after loot or a raid, so that players can compete.
 3. Head for the nearest boss it may raid, first one it has not beaten, then a rematch.
 4. Otherwise head for the nearest loot that no other bot is after.

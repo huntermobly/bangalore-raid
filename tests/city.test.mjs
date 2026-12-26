@@ -161,6 +161,36 @@ test('a cleared boss stays away for a minute and then returns', () => {
   assert.deepEqual([signal.slainBy, signal.returnsAt], [null, 0]);
 });
 
+test('the city starts at half speed and reaches full speed at 100 XP', () => {
+  const { ticksPerStep } = City;
+  assert.deepEqual([0, 100, 5000].map(ticksPerStep), [2, 1, 1]);
+  const lengths = Array.from({ length: 101 }, (_, xp) => ticksPerStep(xp));
+  assert.ok(lengths.every((ticks, xp) => !xp || ticks < lengths[xp - 1]), 'every XP makes it faster');
+});
+
+test('in a slow city everyone moves less, and loot and bosses still return on time', () => {
+  // The number of tiles that bots and traffic walk in one minute, and what comes back in it.
+  const minute = (ticks) => {
+    const city = newCity(5);
+    const movers = [...city.bots, ...city.vehicles];
+    markSlain(city, 'signal', 'You');
+    City.collectLoot(city, 'loot-0', 'You');
+    let tiles = 0;
+    let lootBack = 0;
+    for (let tick = ticks; tick <= 120; tick += ticks) {
+      const events = tickCity(city, ticks);
+      if (events.some((e) => e.type === 'loot-return')) lootBack ||= tick;
+      if (tick === 120) assert.ok(events.some((e) => e.type === 'boss-return'));
+      tiles += movers.filter((m) => m.x !== m.fromX || m.y !== m.fromY).length;
+    }
+    return { tiles, lootBack };
+  };
+  const fast = minute(1);
+  const slow = minute(2);
+  assert.deepEqual([fast.lootBack, slow.lootBack], [40, 40]);
+  assert.ok(slow.tiles < fast.tiles * 0.65, `${slow.tiles} tiles instead of ${fast.tiles}`);
+});
+
 test('a bot that is beaten to a boss is late, not defeated', () => {
   const city = newCity();
   const raider = () => city.bots.find((bot) => bot.raid);

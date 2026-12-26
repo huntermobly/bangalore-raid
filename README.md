@@ -44,7 +44,7 @@ The game is plain JavaScript, with no framework, game engine or 3D library. Thes
 
 | Part | What it does |
 | --- | --- |
-| [City simulation](src/game/city.js) | Moves bots, traffic, loot and boss timers in half-second steps. The player has a separate clock, so a click or key press answers at once. With a fixed seed, a whole game replays move for move |
+| [City simulation](src/game/city.js) | Moves bots and traffic step by step, and keeps the loot and boss timers. The player has a separate clock, so a click or key press answers at once. With a fixed seed, a whole game replays move for move |
 | [Bot raiders](src/game/city.js) | Pick a target no other bot is after, take the shortest path, fuse spare cards, and fight turn by turn in the same combat engine as you |
 | [Combat engine](src/game/engine.js) | Holds 21 items, 13 fusion recipes, five bosses and the turn rules. A raid is plain data, so an unfinished one survives a page reload |
 | [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
@@ -112,6 +112,7 @@ flowchart TD
 | Length | A raid ends as a loss after 40 turns, and you can give up at any time |
 | Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
 | XP | A win gives as much XP as the boss had HP. Level 1 takes 100 XP, and every next level 25% more |
+| City speed | Bots and traffic start at half speed and get faster with every XP, up to full speed at 100 XP. You always walk at the same speed |
 | Losing | You keep every card and can retry |
 
 ### Fusion
@@ -148,7 +149,8 @@ Three bot raiders share the block with you. They follow the same rules as you do
 fuse cards, need a legal deck, and fight each raid turn by turn in the same combat engine. You can watch
 a boss's health drop on the map while a bot fights it.
 
-Twice a second, each bot does the first thing on this list that fits:
+At every step, each bot does the first thing on this list that fits. A step lasts a second for a new
+player and half a second from 100 XP on, so beginners get a head start.
 
 1. Play one turn of the raid it is in.
 2. Rest for a moment, after loot or a raid.
