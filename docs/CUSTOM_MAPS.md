@@ -70,6 +70,6 @@ Everything except `places` must stand on a road, walkway or park that you can re
   Jam). The Silk Board Jam opens only after the other four are beaten, so include all five if you want
   bots to fight it.
 - **Attack items:** Pen, Pencil, Scissors, Keyboard, Stapler, Auto meter, Jackfruit, Tube light
-- **Shield items:** Glass, Mug, Notebook, Umbrella, Helmet, Traffic helmet, Traffic cone, Steel tiffin
+- **Shield items:** Glass, Mug, Notebook, Umbrella, Helmet, Traffic cone, Steel tiffin
 - **Heal items:** Water bottle, Banana, Tea bag, Filter coffee, Masala dosa, Kulfi
 - **Places:** `office`, `metro`, `shop`, `tea`, `eatery`, `monument`, `park`, `tree`

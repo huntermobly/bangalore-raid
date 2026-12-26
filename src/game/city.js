@@ -1,11 +1,26 @@
 // The offline city simulation: map validation, pathfinding, the player's walk,
 // bot raiders and traffic. It has no DOM access, so it runs in Node tests. Bots
 // play by the same card, fusion and combat rules as the player (engine.js).
-import { BASIC, BOSSES, TYPE, makeCard, eligible, newBattle, resolve, autoPick, fuse } from './engine.js';
+import {
+  BASIC,
+  BOSSES,
+  DECK_SIZE,
+  TYPES,
+  autoPick,
+  bossById,
+  eligible,
+  fuse,
+  itemByName,
+  makeCard,
+  newBattle,
+  resolve,
+  rewardItem,
+  typesOf,
+} from './engine.js';
 
 export const TICK_MS = 500;
 export const TILES = { ROAD: '=', WALK: '.', PARK: 'p', BUILDING: '#', WATER: '~' };
-export const PLACE_KINDS = ['office', 'metro', 'shop', 'tea', 'eatery', 'monument', 'park', 'tree'];
+const PLACE_KINDS = ['office', 'metro', 'shop', 'tea', 'eatery', 'monument', 'park', 'tree'];
 
 const WALKABLE = new Set([TILES.ROAD, TILES.WALK, TILES.PARK]);
 const TILE_CHARS = new Set(Object.values(TILES));
@@ -15,7 +30,6 @@ const DIRS = [
   [0, 1],
   [0, -1],
 ];
-const FINAL_BOSS = 'blackout';
 
 // Durations in ticks (2 ticks = 1 second).
 const LOOT_RETURNS = 40;
@@ -31,7 +45,6 @@ const MAX_BOTS = 6;
 const MAX_LOOT = 80;
 const BOT_CARD_LIMIT = 16;
 
-const bossDef = (id) => BOSSES.find((b) => b.id === id);
 const tileOf = (map, x, y) => map.rows[y]?.[x];
 const samePlace = (a, b) => a.x === b.x && a.y === b.y;
 export const isWalkable = (map, x, y) => WALKABLE.has(tileOf(map, x, y));
@@ -102,12 +115,12 @@ export function parseMap(input) {
   map.loot = list('loot')
     .slice(0, MAX_LOOT)
     .map((l, i) => {
-      if (!BASIC.some((b) => b.name === l?.item)) fail(`Loot ${i + 1} has an unknown item "${l?.item}".`);
+      if (!itemByName(l?.item)) fail(`Loot ${i + 1} has an unknown item "${l?.item}".`);
       return { ...reachable(l, `Loot ${i + 1} (${l.item})`), item: l.item };
     });
   const seen = new Set();
   map.bosses = list('bosses').map((b, i) => {
-    const boss = bossDef(b?.id);
+    const boss = bossById(b?.id);
     if (!boss) fail(`Boss ${i + 1} has an unknown id "${b?.id}".`);
     if (seen.has(boss.id)) fail(`${boss.name} can appear only once.`);
     seen.add(boss.id);
@@ -193,7 +206,7 @@ export function createCity(map, rng = Math.random) {
       cards: [...BASIC]
         .map((b) => [rng(), b])
         .sort((a, b) => a[0] - b[0])
-        .slice(0, 8)
+        .slice(0, DECK_SIZE)
         .map(([, b]) => makeCard(b.name)),
       deck: [],
       wins: 0,
@@ -234,12 +247,8 @@ export const secondsUntilReturn = (city, thing) =>
   Math.max(0, Math.ceil(((thing.returnsAt - city.tick) * TICK_MS) / 1000));
 
 // The final boss opens only after every other boss has been beaten once.
-export const finalBossOpen = (defeated) =>
-  BOSSES.every((b) => b.id === FINAL_BOSS || Boolean(defeated[b.id]));
-export function canRaid(raider, boss) {
-  if (boss.id === FINAL_BOSS && !finalBossOpen(raider.defeated)) return false;
-  return eligible(raider.deck, boss);
-}
+export const isOpen = (boss, defeated) => !boss.final || BOSSES.every((b) => b.final || defeated[b.id]);
+export const canRaid = (raider, boss) => isOpen(boss, raider.defeated) && eligible(raider.deck, boss);
 
 // ---- One step of the world -------------------------------------------------
 
@@ -317,7 +326,7 @@ function stepBot(city, bot, events) {
   }
   const boss = bossAt(city, bot);
   if (boss && boss.id === bot.target && boss.slainBy === null) {
-    bot.raid = { bossId: boss.id, battle: newBattle(bot.deck, bossDef(boss.id), city.rng) };
+    bot.raid = { bossId: boss.id, battle: newBattle(bot.deck, bossById(boss.id), city.rng) };
     events.push({ type: 'raid-start', who: bot.name, bossId: boss.id });
   }
 }
@@ -331,7 +340,7 @@ function chooseTarget(city, bot) {
   const nearest = (list) => list.filter((t) => !wanted.has(t.id)).sort((a, b) => steps(a) - steps(b))[0];
 
   const bosses = city.bosses.filter(
-    (b) => b.slainBy === null && city.tick >= bot.waitUntil[b.id] && canRaid(bot, bossDef(b.id)),
+    (b) => b.slainBy === null && city.tick >= bot.waitUntil[b.id] && canRaid(bot, bossById(b.id)),
   );
   const target =
     nearest(bosses.filter((b) => !bot.defeated[b.id])) ||
@@ -363,9 +372,9 @@ function fightOneTurn(city, bot, events) {
     bot.wins++;
     if (!bot.defeated[bossId]) {
       // The same first-win reward a player picks: one card at the boss's reward level.
-      const types = Object.keys(TYPE);
+      const types = Object.keys(TYPES);
       const type = types[Math.floor(city.rng() * types.length)];
-      bot.cards.push(makeCard(BASIC.find((b) => b.type === type).name, bossDef(bossId).reward));
+      bot.cards.push(makeCard(rewardItem(type), bossById(bossId).reward));
       upgradeDeck(bot);
     }
     bot.defeated[bossId] = true;
@@ -379,7 +388,7 @@ function fightOneTurn(city, bot, events) {
 // Fuses a spare pair (same kind first, lowest level first) and fields the strongest eight cards.
 function upgradeDeck(bot) {
   if (bot.cards.length > 9) {
-    const kinds = (card) => Object.keys(card.values).sort().join();
+    const kinds = (card) => typesOf([card]).join();
     const pairs = [];
     bot.cards.forEach((a, i) =>
       bot.cards.slice(i + 1).forEach((b) => {
@@ -389,14 +398,13 @@ function upgradeDeck(bot) {
     pairs.sort((p, q) => p[2] - q[2] || p[0].level - q[0].level);
     if (pairs.length) {
       const [a, b] = pairs[0];
-      const types = [...new Set([...Object.keys(a.values), ...Object.keys(b.values)])];
-      const fused = fuse(a, b, types.length > 2 ? types.slice(0, 2) : undefined);
+      const fused = fuse(a, b, typesOf([a, b]).slice(0, 2));
       bot.cards = bot.cards.filter((card) => card !== a && card !== b).concat(fused);
       bot.fusions++;
     }
   }
   bot.cards = bot.cards.sort((a, b) => b.level - a.level).slice(0, BOT_CARD_LIMIT);
-  bot.deck = bot.cards.slice(0, 8);
+  bot.deck = bot.cards.slice(0, DECK_SIZE);
 }
 
 // ---- Traffic (scenery only: it never blocks or hurts anyone) ----------------

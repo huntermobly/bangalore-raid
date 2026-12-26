@@ -27,6 +27,7 @@ unfinished raid can be saved and resumed.
 
 - `newBattle(deck, boss, rng)` shuffles eight different cards and draws four.
 - `resolve(battle, ids, rng)` plays two of them: heal and attack, then the boss's move minus the shield.
+  A raid still open after 40 turns ends as a loss, so a deck that cannot win never locks the player in.
 - `autoPick(battle)` chooses a sensible pair. The **Pick for me** button and the bots both use it.
 
 `rng` defaults to `Math.random`. Tests pass a seeded generator, which makes a whole city repeatable.

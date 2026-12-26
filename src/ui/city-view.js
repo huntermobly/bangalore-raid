@@ -1,6 +1,6 @@
 // Draws the offline city on a canvas. It reads city state and never changes it.
 import { TILES, secondsUntilReturn } from '../game/city.js';
-import { BASIC, BOSSES } from '../game/engine.js';
+import { bossById, itemByName } from '../game/engine.js';
 import { assetId } from './assets.js';
 
 const PLACE_ART = {
@@ -16,7 +16,7 @@ const PLACE_ART = {
 const VEHICLE_ART = { auto: 'auto_rickshaw', bus: 'city_bus' };
 const TYPE_GLOW = { attack: '#ff83a6', shield: '#67caff', heal: '#68f8a6' };
 const YOU = '#ffe16b';
-export const BOT_COLOURS = ['#ff9d87', '#7ac7ff', '#9cf0a0', '#ffc36b', '#d7a2ff', '#ffa6d6'];
+const BOT_COLOURS = ['#ff9d87', '#7ac7ff', '#9cf0a0', '#ffc36b', '#d7a2ff', '#ffa6d6'];
 const ROOFS = ['#e6a98a', '#d98f86', '#93b5cc', '#c4b3de', '#a9c5a2', '#e3cc92', '#d9b7a3'];
 const DAY = {
   void: '#6f66a0',
@@ -37,8 +37,7 @@ const NIGHT = {
   edge: '#00000040',
 };
 
-const itemType = (name) => Object.keys(TYPE_GLOW).find((t) => BASIC.find((b) => b.name === name)?.type === t);
-const bossDef = (id) => BOSSES.find((b) => b.id === id);
+const glowOf = (item) => TYPE_GLOW[itemByName(item).type];
 // A stable pseudo-random number per tile, so every building keeps its look.
 const hash = (x, y) => (Math.imul(x + 11, 73856093) ^ Math.imul(y + 7, 19349663)) >>> 0;
 
@@ -59,7 +58,7 @@ function picture(id) {
 // Resolves when every picture the map needs has loaded (or failed), for exporting a complete image.
 function loadPictures(map) {
   const ids = ['raider', ...map.places.map((p) => PLACE_ART[p.kind])];
-  ids.push(...map.loot.map((l) => assetId(l.item)), ...map.bosses.map((b) => assetId(bossDef(b.id).name)));
+  ids.push(...map.loot.map((l) => assetId(l.item)), ...map.bosses.map((b) => assetId(bossById(b.id).name)));
   return Promise.all(
     [...new Set(ids)].filter(Boolean).map((id) => {
       picture(id);
@@ -315,7 +314,7 @@ function drawThings(ctx, city, L, progress) {
   for (const loot of city.loot) {
     if (loot.takenBy !== null) continue;
     const [x, y] = centre(loot);
-    const glow = TYPE_GLOW[itemType(loot.item)];
+    const glow = glowOf(loot.item);
     disc(ctx, x, y, ts * 0.42, glow + '55', glow, Math.max(1.5, ts * 0.05));
     const size = ts * 0.78;
     const art = sprite(assetId(loot.item), size, L.ratio);
@@ -328,7 +327,7 @@ function drawThings(ctx, city, L, progress) {
   }
 
   for (const boss of city.bosses) {
-    const def = bossDef(boss.id);
+    const def = bossById(boss.id);
     const [x, y] = centre(boss);
     const gone = boss.slainBy !== null;
     const raider = city.bots.find((b) => b.raid?.bossId === boss.id);
@@ -401,9 +400,9 @@ export async function drawMapSheet(map, withArt = true) {
     ['t', 'You', map.player, YOU],
     ...map.bots.map((b, i) => ['t', 'Bot ' + (i + 1), b, BOT_COLOURS[i % BOT_COLOURS.length]]),
     ['h', 'Bosses'],
-    ...map.bosses.map((b) => ['t', `${bossDef(b.id).name}  (${b.id})`, b, '#ff5f7a']),
+    ...map.bosses.map((b) => ['t', `${bossById(b.id).name}  (${b.id})`, b, '#ff5f7a']),
     ['h', 'Loot'],
-    ...map.loot.map((l) => ['t', l.item, l, TYPE_GLOW[itemType(l.item)]]),
+    ...map.loot.map((l) => ['t', l.item, l, glowOf(l.item)]),
     ['h', 'Places'],
     ...map.places.filter((p) => p.name).map((p) => ['t', p.name, p, '#c9b6e0']),
   ];

@@ -1,5 +1,5 @@
 // The map panel: the game loop, walking, both world views and the sidebar beside them.
-import { BASIC, BOSSES, TYPE } from '../game/engine.js';
+import { TYPES, bossById, itemByName, makeCard } from '../game/engine.js';
 import {
   TICK_MS,
   arrivals,
@@ -36,7 +36,6 @@ const view = { zoom: 1, panX: 0, panY: 0, progress: 1, night: false, insets: [0,
 const feed = [];
 const canvas = $('#cityCanvas');
 
-const bossDef = (id) => BOSSES.find((b) => b.id === id);
 const inArt = () => state.viewMode === 'art';
 
 // ---- Maps ------------------------------------------------------------------
@@ -77,7 +76,7 @@ function gain(item) {
 }
 
 function handle(event) {
-  const boss = event.bossId && bossDef(event.bossId).name;
+  const boss = event.bossId && bossById(event.bossId).name;
   if (event.type === 'loot') {
     if (event.who === 'You') gain(event.item);
     else log(`${event.who} took ${event.item}`);
@@ -91,7 +90,7 @@ function handle(event) {
 function challenge(id) {
   const boss = world.city.bosses.find((b) => b.id === id);
   if (boss.slainBy === null) return startFight(id);
-  toast(`${bossDef(id).name} is cleared. Back in ${secondsUntilReturn(world.city, boss)} seconds.`);
+  toast(`${bossById(id).name} is cleared. Back in ${secondsUntilReturn(world.city, boss)} seconds.`);
 }
 
 // ---- Walking ---------------------------------------------------------------
@@ -207,19 +206,19 @@ function refreshWorld(force = false) {
     nearest.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : '');
 }
 
-const basicOf = (item) => BASIC.find((b) => b.name === item);
-const power = (type) => (type === 'heal' ? 2 : 3);
+const typeOf = (item) => itemByName(item).type;
+const powerOf = (item) => makeCard(item).values[typeOf(item)];
 
 function lootRow({ id, item }) {
-  const { type } = basicOf(item);
+  const type = typeOf(item);
   return `<button class="object-row" data-action="${inArt() ? 'object' : 'walk-loot'}" data-id="${id}">
     <span class="object-icon">${art(item)}</span>
-    <span><b>${item}</b><small class="legend-${type}">${typeIcon(type)} ${TYPE[type].label} · ${power(type)} power</small></span>
+    <span><b>${item}</b><small class="legend-${type}">${typeIcon(type)} ${TYPES[type]} · ${powerOf(item)} power</small></span>
     <span class="collect">${inArt() ? 'Collect' : 'Walk'}</span></button>`;
 }
 
 function bossCard(boss) {
-  const def = bossDef(boss.id);
+  const def = bossById(boss.id);
   const cleared = boss.slainBy !== null;
   const label = inArt() ? 'Challenge boss' : 'Walk to boss';
   return `<div class="boss-preview"><div class="boss-icon">${art(def.name)}</div><div><h3>${def.name}</h3>
@@ -230,16 +229,16 @@ function bossCard(boss) {
 }
 
 function lootBeacon({ id, item }, i) {
-  const { type } = basicOf(item);
+  const type = typeOf(item);
   const [x, y] = ART_SPOTS[i];
   return `<button class="art-beacon ${type}" style="--x:${x}%;--y:${y}%" data-action="object" data-id="${id}"
-      aria-label="Collect ${item}, ${TYPE[type].label}"><span class="beacon-beam"></span>
+      aria-label="Collect ${item}, ${TYPES[type]}"><span class="beacon-beam"></span>
     <span class="beacon-orb">${art(item)}</span>
-    <span class="beacon-label"><b>${item}</b><small>${typeIcon(type)} ${TYPE[type].label}</small></span></button>`;
+    <span class="beacon-label"><b>${item}</b><small>${typeIcon(type)} ${TYPES[type]}</small></span></button>`;
 }
 
 function bossBeacon({ id }) {
-  const def = bossDef(id);
+  const def = bossById(id);
   return `<button class="art-beacon boss boss-beacon" style="--x:53%;--y:32%" data-action="fight" data-id="${id}">
     <span class="beacon-orb">${art(def.name)}</span>
     <span class="beacon-label"><b>${def.name}</b><small>Boss · ${def.hp} HP</small></span></button>`;
@@ -248,12 +247,12 @@ function bossBeacon({ id }) {
 function objectFound(id) {
   const loot = world.city.loot.find((l) => l.id === id);
   if (!loot || loot.takenBy !== null) return toast('Another raider took it first.');
-  const { type } = basicOf(loot.item);
+  const type = typeOf(loot.item);
   show(
     'object',
     head('Object discovered', 'Add a new card to your deck!') +
       `<div class="collect-hero"><div class="card-art model-pickup">${model(loot.item)}</div><h2>${loot.item}</h2>
-        <p class="legend-${type}">${typeIcon(type)} ${TYPE[type].label} ${power(type)} · Level 1</p><p>${EFFECTS[type]}</p></div>
+        <p class="legend-${type}">${typeIcon(type)} ${TYPES[type]} ${powerOf(loot.item)} · Level 1</p><p>${EFFECTS[type]}</p></div>
       <p class="sub">Collect this card to use it in battle or fuse it with another level 1 card.</p>
       <button class="primary full" data-action="claim" data-id="${id}">Collect object</button>`,
     true,

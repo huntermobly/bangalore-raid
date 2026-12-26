@@ -1,6 +1,17 @@
 // The boss list, the raid screen, and raid results.
-import { BASIC, BOSSES, TYPE, autoPick, newBattle, resolve } from '../game/engine.js';
-import { canRaid, finalBossOpen } from '../game/city.js';
+import {
+  BOSSES,
+  MAX_HP,
+  TYPES,
+  autoPick,
+  bossById,
+  newBattle,
+  nextHit,
+  pairValues,
+  resolve,
+  rewardItem,
+} from '../game/engine.js';
+import { canRaid, isOpen } from '../game/city.js';
 import { state, save, currentDeck, addCard } from '../state.js';
 import { art, model } from './assets.js';
 import { cardHTML, collection } from './cards.js';
@@ -27,8 +38,8 @@ export function abandonRaid() {
 // Why the player cannot raid this boss right now, or '' when they can.
 export function raidBlocker(boss) {
   if (canRaid({ deck: currentDeck(), defeated: state.defeated }, boss)) return '';
-  if (boss.id === 'blackout' && !finalBossOpen(state.defeated)) return 'four other boss victories';
-  if (boss.id === 'blackout') return '4 LVL 3 + 4 LVL 2 cards';
+  if (!isOpen(boss, state.defeated)) return 'four other boss victories';
+  if (boss.final) return '4 LVL 3 + 4 LVL 2 cards';
   return boss.need[0] ? '4 LVL 2+ cards' : '8 cards';
 }
 
@@ -50,7 +61,7 @@ function bossList() {
 }
 
 export function startFight(id) {
-  const boss = BOSSES.find((b) => b.id === id);
+  const boss = bossById(id);
   if (!boss) return;
   if (battle) {
     if (battle.boss.id !== id) toast(`Finish your raid against ${battle.boss.name} first.`);
@@ -106,11 +117,11 @@ function battleScreen() {
   const scroll = $('#battleScroll');
   const top = scroll.scrollTop;
   selected = selected.filter((id) => b.hand.some((c) => c.id === id));
-  $('#playerHP').textContent = b.hp + ' / 20';
+  $('#playerHP').textContent = b.hp + ' / ' + MAX_HP;
   $('#bossHP').textContent = b.bossHP + ' / ' + b.boss.hp;
-  $('#playerBar').style.width = (b.hp / 20) * 100 + '%';
+  $('#playerBar').style.width = (b.hp / MAX_HP) * 100 + '%';
   $('#bossBar').style.width = (b.bossHP / b.boss.hp) * 100 + '%';
-  const hit = b.boss.pattern[(b.turn - 1) % 4];
+  const hit = nextHit(b);
   $('#battleIntent').textContent = hit ? 'Hit for ' + hit : 'Charging · no damage';
   $('#battleHint').textContent = hit ? 'Block with shield cards.' : 'Attack freely.';
 
@@ -126,15 +137,12 @@ function battleScreen() {
     el.setAttribute('aria-pressed', String(on));
   }
 
-  const picks = selected.map((id) => b.hand.find((c) => c.id === id));
-  const total = (type) =>
-    picks.reduce((sum, c) => sum + (c.values[type] || 0), 0) +
-    (picks.length === 2 && picks.every((c) => c.values[type]) ? 2 : 0);
+  const values = pairValues(selected.map((id) => b.hand.find((c) => c.id === id)));
   $('#battleCount').textContent = selected.length + ' / 2';
   $('#battleTurn').textContent = `TURN ${b.turn} · ${b.pile.length} IN DRAW PILE`;
   $('#battleSummary').innerHTML =
-    Object.keys(TYPE)
-      .map((t) => `<strong class="legend-${t}">${typeIcon(t)} ${total(t)}</strong>`)
+    Object.keys(TYPES)
+      .map((t) => `<strong class="legend-${t}">${typeIcon(t)} ${values[t]}</strong>`)
       .join(' ') + '<small>Match type +2</small>';
   $('#battlePlay').disabled = selected.length !== 2;
   $('#battleLog').textContent = b.log.slice(0, 3).join(' • ');
@@ -216,7 +224,7 @@ function resultScreen() {
             <div class="outcome-emblem">${icon(win ? 'trophy' : 'shield')}</div></div>
           <div class="outcome-copy"><h2>${win ? 'VICTORY!' : 'SO CLOSE!'}</h2>
             <p>${win ? 'You freed the streets!' : 'Regroup, upgrade your deck and try again.'}</p>
-            <div class="outcome-stats"><span><b>${b.turn}</b> Turns</span><span><b>${b.hp}/20</b> Your HP</span>
+            <div class="outcome-stats"><span><b>${b.turn}</b> Turns</span><span><b>${b.hp}/${MAX_HP}</b> Your HP</span>
               <span><b>${b.boss.hp - b.bossHP}/${b.boss.hp}</b> Boss damage</span></div>
             <p class="outcome-note">You keep all your cards.</p>
             <div id="rewardArea"></div>
@@ -225,9 +233,9 @@ function resultScreen() {
               <button class="primary" data-action="finish">Return to world</button></div></div></div>`,
     );
   }
-  const choices = Object.keys(TYPE).map(
+  const choices = Object.keys(TYPES).map(
     (t) =>
-      `<button class="chip reward-choice legend-${t}" data-action="reward" data-id="${t}">${typeIcon(t)} ${TYPE[t].label}</button>`,
+      `<button class="chip reward-choice legend-${t}" data-action="reward" data-id="${t}">${typeIcon(t)} ${TYPES[t]}</button>`,
   );
   $('#rewardArea').innerHTML = rewardOpen
     ? `<p>Choose your level ${win ? b.boss.reward : 1} reward card:</p><div class="result-actions">${choices.join('')}</div>`
@@ -238,10 +246,10 @@ function resultScreen() {
 }
 
 function claimReward(type) {
-  if (!battle?.result || !TYPE[type] || battle.rewardClaimed) return;
+  if (!battle?.result || !TYPES[type] || battle.rewardClaimed) return;
   if (state.rewards[battle.boss.id] === today()) return;
   const level = battle.result === 'win' ? battle.boss.reward : 1;
-  addCard(BASIC.find((c) => c.type === type).name, level);
+  addCard(rewardItem(type), level);
   state.rewards[battle.boss.id] = today();
   battle.rewardClaimed = true;
   storeRaid();

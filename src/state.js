@@ -1,5 +1,5 @@
 // The player's saved progress. It lives only in this browser's local storage.
-import { makeCard, starter } from './game/engine.js';
+import { DECK_SIZE, TYPES, makeCard, starter, typesOf } from './game/engine.js';
 
 const STORAGE_KEY = 'blr-raid-v1';
 
@@ -17,6 +17,18 @@ function freshState() {
   };
 }
 
+// Cards from older versions carry an emoji, and some fused ones have another name.
+const renewed = ({ id, name, level, values }) => ({
+  id,
+  name: name.includes(' + ')
+    ? typesOf([{ values }])
+        .map((type) => TYPES[type])
+        .join(' + ')
+    : name.replace('Ultra Super ', 'Ultra '),
+  level,
+  values,
+});
+
 function loadState() {
   let saved = null;
   try {
@@ -28,7 +40,8 @@ function loadState() {
   const loaded = {
     ...freshState(),
     ...saved,
-    deck: [...new Set(deck)].filter((id) => owned.has(id)).slice(0, 8),
+    cards: saved.cards.map(renewed),
+    deck: [...new Set(deck)].filter((id) => owned.has(id)).slice(0, DECK_SIZE),
     // Older saves kept a list of collected ids instead of a count.
     collected: Array.isArray(saved.collected) ? saved.collected.length : Number(saved.collected) || 0,
     viewMode: saved.viewMode === 'art' ? 'art' : 'city',
@@ -60,6 +73,6 @@ export const currentDeck = () => state.deck.map((id) => state.cards.find((c) => 
 export function addCard(name, level = 1) {
   const card = makeCard(name, level);
   state.cards.push(card);
-  if (state.deck.length < 8) state.deck.push(card.id);
+  if (state.deck.length < DECK_SIZE) state.deck.push(card.id);
   return card;
 }

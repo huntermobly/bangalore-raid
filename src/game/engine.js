@@ -1,117 +1,33 @@
+// Cards, fusion, bosses and the turn rules. The player and the bots use the same code.
+export const TYPES = { attack: 'Attack', shield: 'Shield', heal: 'Heal' };
 export const BASIC = [
-  { name: 'Pen', type: 'attack', icon: '🖊️' },
-  { name: 'Pencil', type: 'attack', icon: '✏️' },
-  { name: 'Scissors', type: 'attack', icon: '✂️' },
-  { name: 'Glass', type: 'shield', icon: '🥛' },
-  { name: 'Mug', type: 'shield', icon: '☕' },
-  { name: 'Notebook', type: 'shield', icon: '📓' },
-  { name: 'Water bottle', type: 'heal', icon: '💧' },
-  { name: 'Banana', type: 'heal', icon: '🍌' },
-  { name: 'Tea bag', type: 'heal', icon: '🍵' },
-  { name: 'Umbrella', type: 'shield', icon: '☂️' },
-  { name: 'Helmet', type: 'shield', icon: '🪖' },
-  { name: 'Keyboard', type: 'attack', icon: '⌨️' },
-  { name: 'Traffic helmet', type: 'shield', icon: '🪖' },
-  { name: 'Filter coffee', type: 'heal', icon: '☕' },
-  { name: 'Stapler', type: 'attack', icon: '📎' },
-  { name: 'Auto meter', type: 'attack', icon: '🚕' },
-  { name: 'Jackfruit', type: 'attack', icon: '🌳' },
-  { name: 'Tube light', type: 'attack', icon: '💡' },
-  { name: 'Traffic cone', type: 'shield', icon: '🚧' },
-  { name: 'Steel tiffin', type: 'shield', icon: '🍱' },
-  { name: 'Masala dosa', type: 'heal', icon: '🥞' },
-  { name: 'Kulfi', type: 'heal', icon: '🍦' },
+  { name: 'Pen', type: 'attack' },
+  { name: 'Pencil', type: 'attack' },
+  { name: 'Scissors', type: 'attack' },
+  { name: 'Keyboard', type: 'attack' },
+  { name: 'Stapler', type: 'attack' },
+  { name: 'Auto meter', type: 'attack' },
+  { name: 'Jackfruit', type: 'attack' },
+  { name: 'Tube light', type: 'attack' },
+  { name: 'Glass', type: 'shield' },
+  { name: 'Mug', type: 'shield' },
+  { name: 'Notebook', type: 'shield' },
+  { name: 'Umbrella', type: 'shield' },
+  { name: 'Helmet', type: 'shield' },
+  { name: 'Traffic cone', type: 'shield' },
+  { name: 'Steel tiffin', type: 'shield' },
+  { name: 'Water bottle', type: 'heal' },
+  { name: 'Banana', type: 'heal' },
+  { name: 'Tea bag', type: 'heal' },
+  { name: 'Filter coffee', type: 'heal' },
+  { name: 'Masala dosa', type: 'heal' },
+  { name: 'Kulfi', type: 'heal' },
 ];
-export const TYPE = {
-  attack: { icon: '⚔', color: '#ff7975', label: 'Attack' },
-  shield: { icon: '🛡', color: '#73b9ff', label: 'Shield' },
-  heal: { icon: '♥', color: '#61dfb3', label: 'Heal' },
-};
-const nums = { attack: [0, 3, 7, 15], shield: [0, 3, 7, 15], heal: [0, 2, 5, 11] },
-  hybrid = { attack: [0, 0, 4, 8], shield: [0, 0, 4, 8], heal: [0, 0, 3, 6] };
-export const uid = () => crypto.randomUUID();
-export function makeCard(name, level = 1) {
-  const b = BASIC.find((x) => x.name === name) || BASIC[0];
-  return { id: uid(), name: b.name, level, icon: b.icon, values: { [b.type]: nums[b.type][level] } };
-}
-export function starter() {
-  return ['Pen', 'Pencil', 'Scissors', 'Pen', 'Glass', 'Mug', 'Notebook', 'Water bottle'].map((n) =>
-    makeCard(n),
-  );
-}
-const secrets = [
-  [['Scissors', 'Scissors'], 'Garden Shears', '✂️'],
-  [['Umbrella', 'Helmet'], 'Storm Dome', '🛡️'],
-  [['Mug', 'Glass'], 'Cheers!', '🥂'],
-  [['Tea bag', 'Water bottle'], 'Kettle', '🫖'],
-  [['Pencil', 'Notebook'], 'Sketchbook Sword', '📖'],
-  [['Scissors', 'Notebook'], 'Paper Shuriken', '📕'],
-  [['Banana', 'Scissors'], 'Banana Boomerang', '🍌'],
-  [['Pencil', 'Banana'], 'Fruit Skewer', '🍡'],
-  [['Mug', 'Tea bag'], 'Bottomless Cup', '☕'],
-  [['Glass', 'Water bottle'], 'Water Wall', '🌊'],
-  [['Filter coffee', 'Keyboard'], 'Midnight Deploy', '⌨️'],
-];
-export function fuse(a, b, keep) {
-  if (!a || !b || a.id === b.id || a.level !== b.level || a.level >= 3)
-    throw Error('Choose two different cards of the same level, below level 3.');
-  let types = [...new Set([...Object.keys(a.values), ...Object.keys(b.values)])];
-  if (types.length > 2) {
-    if (!keep || keep.length !== 2 || new Set(keep).size !== 2 || keep.some((t) => !types.includes(t)))
-      throw Error('Choose two types to keep.');
-    types = keep;
-  }
-  let secret =
-    a.level === 1
-      ? secrets.find(([pair]) => pair.slice().sort().join('|') === [a.name, b.name].sort().join('|'))
-      : null;
-  const level = a.level + 1,
-    values = Object.fromEntries(
-      types.map((t) => [t, (types.length === 1 ? nums[t][level] : hybrid[t][level]) + (secret ? 1 : 0)]),
-    );
-  const name =
-    secret?.[1] ||
-    (a.level === 1 && [a.name, b.name].sort().join('|') === 'Pen|Pencil'
-      ? 'Twin Quill'
-      : a.level === 1 && [a.name, b.name].sort().join('|') === 'Glass|Pen'
-        ? 'Ink Grenade'
-        : types.length === 1
-          ? (level === 3 ? 'Ultra ' : 'Super ') + a.name
-          : types.map((t) => TYPE[t].label).join(' + '));
-  return { id: uid(), name, level, icon: secret?.[2] || a.icon, values };
-}
-// Chooses the two cards with the best expected outcome this turn. Used by the
-// "Pick for me" button and by bot raiders, so both follow the same rules.
-export function autoPick(b) {
-  let best = -Infinity,
-    chosen = [];
-  const hit = b.boss.pattern[(b.turn - 1) % 4];
-  for (let i = 0; i < b.hand.length; i++)
-    for (let j = i + 1; j < b.hand.length; j++) {
-      const pair = [b.hand[i], b.hand[j]],
-        v = { attack: 0, shield: 0, heal: 0 };
-      for (const t in v)
-        v[t] = pair.reduce((n, c) => n + (c.values[t] || 0), 0) + (pair.every((c) => c.values[t]) ? 2 : 0);
-      const heal = Math.min(v.heal, 20 - b.hp);
-      const score =
-        v.attack >= b.bossHP
-          ? 100
-          : v.attack +
-            Math.min(v.shield, hit) * 0.9 +
-            heal * 0.9 -
-            (Math.max(0, hit - v.shield) >= b.hp + heal ? 80 : 0);
-      if (score > best) {
-        best = score;
-        chosen = pair.map((c) => c.id);
-      }
-    }
-  return chosen;
-}
+// `need` is how many of the eight cards must be level 2 or higher, and how many must be level 3.
 export const BOSSES = [
   {
     id: 'paper',
     name: 'Paper Jam',
-    icon: '🖨️',
     desc: 'The rebellious office printer',
     hp: 25,
     pattern: [4, 4, 0, 8],
@@ -121,7 +37,6 @@ export const BOSSES = [
   {
     id: 'signal',
     name: 'The Auto That Said No',
-    icon: '🚦',
     desc: 'Bangalore neighbourhood raid',
     hp: 25,
     pattern: [4, 4, 0, 8],
@@ -131,7 +46,6 @@ export const BOSSES = [
   {
     id: 'roast',
     name: 'The Foam Monster',
-    icon: '🫧',
     desc: 'A bubbling city monster',
     hp: 50,
     pattern: [6, 6, 0, 14],
@@ -141,7 +55,6 @@ export const BOSSES = [
   {
     id: 'mosquito',
     name: 'The Mosquito Queen',
-    icon: '🦟',
     desc: 'A nighttime city raid',
     hp: 25,
     pattern: [4, 4, 0, 8],
@@ -151,93 +64,190 @@ export const BOSSES = [
   {
     id: 'blackout',
     name: 'The Silk Board Jam',
-    icon: '🚦',
     desc: 'The final traffic titan',
     hp: 90,
     pattern: [9, 9, 0, 22],
-    need: [4, 4],
+    need: [8, 4],
     reward: 3,
+    final: true, // opens after every other boss has been beaten once
   },
 ];
-export function eligible(deck, b) {
+// Level 1 pairs that make a card with its own name. `bonus` is added to each of its values.
+export const RECIPES = [
+  { pair: ['Pen', 'Pencil'], name: 'Twin Quill', bonus: 0 },
+  { pair: ['Pen', 'Glass'], name: 'Ink Grenade', bonus: 0 },
+  { pair: ['Scissors', 'Scissors'], name: 'Garden Shears', bonus: 1 },
+  { pair: ['Umbrella', 'Helmet'], name: 'Storm Dome', bonus: 1 },
+  { pair: ['Mug', 'Glass'], name: 'Cheers!', bonus: 1 },
+  { pair: ['Tea bag', 'Water bottle'], name: 'Kettle', bonus: 1 },
+  { pair: ['Pencil', 'Notebook'], name: 'Sketchbook Sword', bonus: 1 },
+  { pair: ['Scissors', 'Notebook'], name: 'Paper Shuriken', bonus: 1 },
+  { pair: ['Banana', 'Scissors'], name: 'Banana Boomerang', bonus: 1 },
+  { pair: ['Pencil', 'Banana'], name: 'Fruit Skewer', bonus: 1 },
+  { pair: ['Mug', 'Tea bag'], name: 'Bottomless Cup', bonus: 1 },
+  { pair: ['Glass', 'Water bottle'], name: 'Water Wall', bonus: 1 },
+  { pair: ['Filter coffee', 'Keyboard'], name: 'Midnight Deploy', bonus: 1 },
+];
+
+export const MAX_HP = 20;
+export const DECK_SIZE = 8;
+const TOP_LEVEL = 3;
+const HAND_SIZE = 4;
+const MATCH_BONUS = 2;
+const MAX_TURNS = 40; // ends a raid that nobody can win, such as one with a deck of shields only
+// Power by level. A mixed card has two types, so each of them is weaker.
+const POWER = { attack: [0, 3, 7, 15], shield: [0, 3, 7, 15], heal: [0, 2, 5, 11] };
+const MIXED_POWER = { attack: [0, 0, 4, 8], shield: [0, 0, 4, 8], heal: [0, 0, 3, 6] };
+
+export const itemByName = (name) => BASIC.find((item) => item.name === name);
+export const bossById = (id) => BOSSES.find((boss) => boss.id === id);
+// The item on the card a raider wins when they choose a type as their reward.
+export const rewardItem = (type) => BASIC.find((item) => item.type === type).name;
+
+// ---- Cards and fusion ------------------------------------------------------
+
+export function makeCard(name, level = 1) {
+  const { type } = itemByName(name);
+  return { id: crypto.randomUUID(), name, level, values: { [type]: POWER[type][level] } };
+}
+export const starter = () =>
+  ['Pen', 'Pencil', 'Scissors', 'Pen', 'Glass', 'Mug', 'Notebook', 'Water bottle'].map((name) =>
+    makeCard(name),
+  );
+
+// The types a group of cards has, always in the same order.
+export const typesOf = (cards) =>
+  Object.keys(TYPES).filter((type) => cards.some((card) => card.values[type]));
+
+// Joins two cards of one level into one a level higher. A pair with three types needs `keep`:
+// the two types the new card gets.
+export function fuse(a, b, keep = []) {
+  if (!a || !b || a.id === b.id || a.level !== b.level || a.level >= TOP_LEVEL) {
+    throw Error('Choose two different cards of the same level, below level 3.');
+  }
+  let types = typesOf([a, b]);
+  if (types.length > 2) {
+    types = types.filter((type) => keep.includes(type));
+    if (types.length !== 2) throw Error('Choose two types to keep.');
+  }
+  const names = [a.name, b.name].sort().join();
+  const recipe = a.level === 1 && RECIPES.find(({ pair }) => [...pair].sort().join() === names);
+  const level = a.level + 1;
+  const power = types.length > 1 ? MIXED_POWER : POWER;
+  const plainName =
+    types.length > 1
+      ? types.map((type) => TYPES[type]).join(' + ')
+      : (level === TOP_LEVEL ? 'Ultra ' : 'Super ') + a.name.replace(/^Super /, '');
+  return {
+    id: crypto.randomUUID(),
+    name: recipe ? recipe.name : plainName,
+    level,
+    values: Object.fromEntries(types.map((type) => [type, power[type][level] + (recipe ? recipe.bonus : 0)])),
+  };
+}
+
+// ---- Raids -----------------------------------------------------------------
+
+export function eligible(deck, boss) {
+  const atLeast = (level) => deck.filter((card) => card.level >= level).length;
+  const [level2, level3] = boss.need;
   return (
-    deck.length === 8 &&
-    new Set(deck.map((c) => c.id)).size === 8 &&
-    (b.id === 'blackout'
-      ? deck.filter((c) => c.level === 3).length >= 4 && deck.filter((c) => c.level >= 2).length === 8
-      : deck.filter((c) => c.level >= 2).length >= b.need[0])
+    deck.length === DECK_SIZE &&
+    new Set(deck.map((card) => card.id)).size === DECK_SIZE &&
+    atLeast(2) >= level2 &&
+    atLeast(3) >= level3
   );
 }
-// `rng` can be a seeded generator, which makes whole battles reproducible in tests.
-export function shuffle(arr, rng = Math.random) {
-  const out = [...arr];
+
+// What the chosen cards do together: their values added up, and +2 for a type that both have.
+export function pairValues(cards) {
+  const total = (type) => cards.reduce((sum, card) => sum + (card.values[type] || 0), 0);
+  const matches = (type) => cards.length === 2 && cards.every((card) => card.values[type]);
+  return Object.fromEntries(
+    Object.keys(TYPES).map((type) => [type, total(type) + (matches(type) ? MATCH_BONUS : 0)]),
+  );
+}
+
+// The damage the boss is about to deal: 0 while it charges.
+export const nextHit = ({ boss, turn }) => boss.pattern[(turn - 1) % boss.pattern.length];
+
+function shuffle(cards, rng) {
+  const out = [...cards];
   for (let i = out.length - 1; i > 0; i--) {
-    let j = Math.floor(rng() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
 }
-export function newBattle(deck, b, rng = Math.random) {
-  if (!eligible(deck, b)) throw Error('Your deck does not meet the requirements.');
-  let pile = shuffle(deck, rng);
+
+// `rng` can be a seeded generator, which makes whole battles reproducible in tests.
+export function newBattle(deck, boss, rng = Math.random) {
+  if (!eligible(deck, boss)) throw Error('Your deck does not meet the requirements.');
+  const pile = shuffle(deck, rng);
   return {
-    boss: b,
-    bossHP: b.hp,
-    hp: 20,
+    boss,
+    bossHP: boss.hp,
+    hp: MAX_HP,
     turn: 1,
-    pile: pile.slice(4),
-    hand: pile.slice(0, 4),
+    hand: pile.splice(0, HAND_SIZE),
+    pile,
     deck: [...deck],
     log: ['Choose two cards. Your cards resolve before the boss acts.'],
     result: null,
   };
 }
-export function resolve(b, ids, rng = Math.random) {
-  if (b.result || ids.length !== 2 || new Set(ids).size !== 2)
+
+// Plays two cards from the hand: heal and attack first, then the boss hits for what is not blocked.
+export function resolve(battle, ids, rng = Math.random) {
+  if (battle.result || ids.length !== 2 || ids[0] === ids[1]) {
     throw Error('Choose exactly two different cards.');
-  let picked = ids.map((id) => b.hand.find((c) => c.id === id));
-  if (picked.some((c) => !c)) throw Error('Choose cards in your hand.');
-  let v = { attack: 0, shield: 0, heal: 0 };
-  for (let t of Object.keys(v)) {
-    v[t] = picked.reduce((s, c) => s + (c.values[t] || 0), 0) + (picked.every((c) => c.values[t]) ? 2 : 0);
   }
-  const beforeHP = b.hp,
-    beforeBoss = b.bossHP;
-  b.hp = Math.min(20, b.hp + v.heal);
-  const healed = b.hp - beforeHP;
-  b.bossHP = Math.max(0, b.bossHP - v.attack);
-  const hit = b.boss.pattern[(b.turn - 1) % 4],
-    damage = b.bossHP === 0 ? 0 : Math.max(0, hit - v.shield);
-  b.hp = Math.max(0, b.hp - damage);
-  b.lastTurn = {
-    turn: b.turn,
-    bossDamage: beforeBoss - b.bossHP,
-    healed,
-    blocked: b.bossHP === 0 ? 0 : Math.min(hit, v.shield),
-    damage: Math.min(damage, beforeHP + healed),
-  };
-  b.log.unshift(
-    'Turn ' +
-      b.turn +
-      ': ' +
-      v.attack +
-      ' attack · ' +
-      v.shield +
-      ' block · ' +
-      healed +
-      ' heal. ' +
-      (b.bossHP === 0
-        ? 'Boss defeated!'
-        : hit === 0
-          ? 'Boss charges.'
-          : 'You receive ' + damage + ' damage.'),
+  const picked = ids.map((id) => battle.hand.find((card) => card.id === id));
+  if (picked.includes(undefined)) throw Error('Choose cards in your hand.');
+
+  const { attack, shield, heal } = pairValues(picked);
+  const healed = Math.min(heal, MAX_HP - battle.hp);
+  const bossDamage = Math.min(attack, battle.bossHP);
+  battle.hp += healed;
+  battle.bossHP -= bossDamage;
+  const won = battle.bossHP === 0;
+  const hit = won ? 0 : nextHit(battle); // a beaten boss does not hit back
+  const blocked = Math.min(shield, hit);
+  const damage = Math.min(hit - blocked, battle.hp);
+  battle.hp -= damage;
+
+  battle.lastTurn = { bossDamage, healed, blocked, damage };
+  const timeUp = battle.turn === MAX_TURNS;
+  let outcome = hit ? `You receive ${damage} damage.` : 'Boss charges.';
+  if (won) outcome = 'Boss defeated!';
+  else if (timeUp) outcome = 'The boss outlasted you.';
+  battle.log.unshift(
+    `Turn ${battle.turn}: ${attack} attack · ${shield} block · ${healed} heal. ${outcome}`,
   );
-  if (b.bossHP === 0) b.result = 'win';
-  else if (b.hp === 0) b.result = 'lose';
+  if (won) battle.result = 'win';
+  else if (battle.hp === 0 || timeUp) battle.result = 'lose';
   else {
-    b.turn++;
-    if (!b.pile.length) b.pile = shuffle(b.deck, rng);
-    b.hand = b.pile.splice(0, 4);
+    battle.turn++;
+    if (!battle.pile.length) battle.pile = shuffle(battle.deck, rng);
+    battle.hand = battle.pile.splice(0, HAND_SIZE);
   }
-  return b;
+  return battle;
+}
+
+// Chooses the two cards with the best expected outcome this turn. Used by the
+// "Pick for me" button and by bot raiders, so both follow the same rules.
+export function autoPick(battle) {
+  const { hand, hp, bossHP } = battle;
+  const hit = nextHit(battle);
+  const score = (pair) => {
+    const { attack, shield, heal } = pairValues(pair);
+    if (attack >= bossHP) return 100;
+    const healed = Math.min(heal, MAX_HP - hp);
+    const blocked = Math.min(shield, hit);
+    const dies = hit - blocked >= hp + healed;
+    return attack + blocked * 0.9 + healed * 0.9 - (dies ? 80 : 0);
+  };
+  const pairs = hand.flatMap((a, i) => hand.slice(i + 1).map((b) => [a, b]));
+  const best = pairs.reduce((top, pair) => (score(pair) > score(top) ? pair : top));
+  return best.map((card) => card.id);
 }

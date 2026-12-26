@@ -1,4 +1,4 @@
-import { makeCard, fuse, TYPE } from '../game/engine.js';
+import { TYPES, fuse, makeCard, pairValues } from '../game/engine.js';
 import { art, model } from './assets.js';
 import { icon, toast, typeIcon } from './dom.js';
 
@@ -11,10 +11,7 @@ export const PRACTICE = [
 export function practiceTurn(turn, picked, hp, bossHP) {
   const spec = PRACTICE[turn];
   if (!spec || picked.length !== 2 || !picked.every((c) => c.values[spec.type])) return null;
-  const values = { attack: 0, shield: 0, heal: 0 };
-  for (const t in values)
-    values[t] =
-      picked.reduce((sum, c) => sum + (c.values[t] || 0), 0) + (picked.every((c) => c.values[t]) ? 2 : 0);
+  const values = pairValues(picked);
   const remaining = Math.max(0, bossHP - values.attack);
   return {
     hp: Math.max(
@@ -88,7 +85,7 @@ export function initTutorial({ getState, saveState, cardHTML, finish, lock }) {
   ];
   const label = (c) =>
     Object.entries(c.values)
-      .map(([k, v]) => typeIcon(k) + ' ' + v + ' ' + TYPE[k].label)
+      .map(([k, v]) => typeIcon(k) + ' ' + v + ' ' + TYPES[k])
       .join(' · ');
   const persist = () => {
     getState().tutorial = t;

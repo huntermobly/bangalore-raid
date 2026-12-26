@@ -1,5 +1,5 @@
 // Deck building, the card book, the 3D model gallery and fusion.
-import { TYPE, fuse } from '../game/engine.js';
+import { DECK_SIZE, TYPES, fuse, typesOf } from '../game/engine.js';
 import { state, save } from '../state.js';
 import { ASSETS, art, cardArt, model } from './assets.js';
 import { esc, toast, typeIcon } from './dom.js';
@@ -13,7 +13,7 @@ export const EFFECTS = {
 };
 
 export function cardHTML(card, action, selected = false) {
-  const types = Object.keys(card.values);
+  const types = typesOf([card]);
   const live = action !== 'none';
   const tag = live ? 'button' : 'div';
   const classes = ['gamecard', types[0], types.length > 1 && 'hybrid', selected && 'selected'];
@@ -21,7 +21,7 @@ export function cardHTML(card, action, selected = false) {
     ? ` data-action="${action}" data-id="${esc(card.id)}" aria-pressed="${selected}"`
     : '';
   const values = types.map(
-    (t) => `<span class="${t}">${typeIcon(t)} ${TYPE[t].label} ${card.values[t]}</span>`,
+    (t) => `<span class="${t}">${typeIcon(t)} ${TYPES[t]} ${card.values[t]}</span>`,
   );
   return (
     `<${tag} class="${classes.filter(Boolean).join(' ')}"${attributes}>` +
@@ -42,7 +42,7 @@ export function collection() {
       'Your deck',
       'Choose 8 cards to take into battle. Attack, Shield and Heal each serve a different purpose.',
     ) +
-      `<div class="deckbar"><b>Active deck · ${state.deck.length}/8</b>
+      `<div class="deckbar"><b>Active deck · ${state.deck.length}/${DECK_SIZE}</b>
         <button class="primary" data-action="auto-deck">Pick for me</button></div>
       <div class="card-grid">${state.cards
         .map((c) => cardHTML(c, 'toggle-deck', state.deck.includes(c.id)))
@@ -52,7 +52,7 @@ export function collection() {
 
 function toggleDeck(id) {
   if (state.deck.includes(id)) state.deck = state.deck.filter((x) => x !== id);
-  else if (state.deck.length < 8) state.deck.push(id);
+  else if (state.deck.length < DECK_SIZE) state.deck.push(id);
   else return toast('Remove a card from your deck first.');
   save();
   collection();
@@ -61,7 +61,7 @@ function toggleDeck(id) {
 function pickStrongestDeck() {
   state.deck = [...state.cards]
     .sort((a, b) => b.level - a.level)
-    .slice(0, 8)
+    .slice(0, DECK_SIZE)
     .map((c) => c.id);
   save();
   collection();
@@ -71,10 +71,10 @@ function pickStrongestDeck() {
 // ---- Card book and model gallery -------------------------------------------
 
 function book() {
-  const sections = Object.keys(TYPE).map((type) => {
+  const sections = Object.keys(TYPES).map((type) => {
     const known = new Map();
     for (const card of state.cards) if (card.values[type]) known.set(card.name + card.level, card);
-    return `<section class="book-section"><h3 class="legend-${type}">${typeIcon(type)} ${TYPE[type].label}</h3>
+    return `<section class="book-section"><h3 class="legend-${type}">${typeIcon(type)} ${TYPES[type]}</h3>
       <p class="sub">${EFFECTS[type]}</p>
       <div class="card-grid">${[...known.values()].map((c) => cardHTML(c, 'none')).join('')}</div></section>`;
   });
@@ -131,7 +131,7 @@ export function clearFusion() {
 
 function fusion() {
   const pair = picked.map(ownedCard);
-  const types = [...new Set(pair.flatMap((c) => Object.keys(c.values)))];
+  const types = typesOf(pair);
   let preview = null;
   try {
     preview = fuse(pair[0], pair[1], keep);
@@ -140,7 +140,7 @@ function fusion() {
     `<div class="slot">${card ? cardHTML(card, 'fusion-select', true) : 'Select card'}</div>`;
   const hint = !preview
     ? 'Select two matching-level cards.'
-    : state.cards.length <= 8
+    : state.cards.length <= DECK_SIZE
       ? 'Fusion will leave you short of 8 cards for battle.'
       : 'Both original cards are consumed.';
   const typeChoice =
@@ -148,7 +148,7 @@ function fusion() {
       ? `<p class="sub">Choose two types to keep:</p><div class="type-choice">${types
           .map(
             (t) =>
-              `<button class="chip ${keep.includes(t) ? 'on' : ''}" data-action="keep-type" data-id="${t}">${TYPE[t].label}</button>`,
+              `<button class="chip ${keep.includes(t) ? 'on' : ''}" data-action="keep-type" data-id="${t}">${TYPES[t]}</button>`,
           )
           .join('')}</div>`
       : '';
@@ -195,7 +195,7 @@ function fusePicked() {
   state.deck = state.deck.filter((id) => !picked.includes(id));
   // The new card takes a freed deck slot first, then other spare cards fill the rest.
   for (const card of [fused, ...state.cards]) {
-    if (state.deck.length < 8 && !state.deck.includes(card.id)) state.deck.push(card.id);
+    if (state.deck.length < DECK_SIZE && !state.deck.includes(card.id)) state.deck.push(card.id);
   }
   state.fusions++;
   clearFusion();

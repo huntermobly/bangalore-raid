@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BANGALORE_BLOCK } from '../src/game/maps.js';
-import { BOSSES, makeCard, starter } from '../src/game/engine.js';
+import { BOSSES, bossById, makeCard, starter } from '../src/game/engine.js';
 import * as City from '../src/game/city.js';
 
 const { parseMap, createCity, findPath, tickCity, markSlain, canRaid } = City;
@@ -15,7 +15,6 @@ const seeded = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const newCity = (seed = 1) => createCity(parseMap(BANGALORE_BLOCK), seeded(seed));
-const bossDef = (id) => BOSSES.find((b) => b.id === id);
 const run = (city, ticks, options) => {
   const events = [];
   for (let i = 0; i < ticks; i++) events.push(...tickCity(city, options));
@@ -131,7 +130,7 @@ test('a cleared boss stays away for a minute and then returns', () => {
 });
 
 test('Silk Board Jam needs four other wins and a level 2-3 deck', () => {
-  const blackout = bossDef('blackout');
+  const blackout = bossById('blackout');
   const strong = [3, 3, 3, 3, 2, 2, 2, 2].map((level) => makeCard('Pen', level));
   const beaten = Object.fromEntries(FOUR.map((id) => [id, true]));
   assert.equal(canRaid({ deck: starter(), defeated: beaten }, blackout), false);

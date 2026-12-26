@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMap } from '../src/game/city.js';
-import { BASIC, BOSSES } from '../src/game/engine.js';
+import { BASIC, BOSSES, RECIPES } from '../src/game/engine.js';
 import { ASSETS, assetId } from '../src/ui/assets.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -35,9 +35,9 @@ test('the only fetch loads a model that ships with the game', () => {
   assert.deepEqual(calls, ["fetch('assets/models/' + id + '.glb'"]);
 });
 
-test('every item, boss and model has its files', () => {
+test('every item, recipe, boss and model has its files', () => {
   const stored = (path) => existsSync(join(root, 'src/assets', path));
-  for (const { name } of [...BASIC, ...BOSSES]) {
+  for (const { name } of [...BASIC, ...RECIPES, ...BOSSES]) {
     for (const title of [name, 'Super ' + name, 'Ultra ' + name]) {
       assert.ok(stored(`pictures/${assetId(title)}.png`), title);
     }
