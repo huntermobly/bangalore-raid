@@ -96,6 +96,7 @@ body {
   width: 36%;
   height: 88%;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   filter: drop-shadow(0 5px 2px #2c174b66);
 }
@@ -110,6 +111,7 @@ body {
   width: 100%;
   height: 100%;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
 }
 .fighter-player .asset-art {
@@ -566,6 +568,64 @@ body {
   }
   .outcome-actions {
     margin-top: 5px;
+  }
+}
+/* A phone held sideways: the cards get the room of the picture and the headings. */
+@media (max-height: 430px) {
+  .modal {
+    padding-block: 6px;
+  }
+  .dialog[data-panel='battle'] {
+    height: calc(100dvh - 14px);
+    max-height: calc(100dvh - 14px);
+  }
+  .dialog[data-panel='battle'] .dialog-head {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+  .stable-battle {
+    gap: 5px;
+  }
+  .battle-hud .health-box {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 3px 8px;
+  }
+  .battle-hud .hp-track {
+    grid-column: 1 / -1;
+  }
+  .battle-hud .eyebrow,
+  .battle-hud .hp span:first-child,
+  .battle-choice,
+  .fighter-player,
+  .fighter-boss {
+    display: none;
+  }
+  .battle-scene {
+    height: auto;
+    min-height: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  .fight-intent {
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+    max-width: none;
+    padding: 2px 10px;
+  }
+  .stable-battle .battle-hand {
+    margin-top: 6px;
+  }
+  .stable-battle .battle-action {
+    flex-direction: row;
+    padding: 4px 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

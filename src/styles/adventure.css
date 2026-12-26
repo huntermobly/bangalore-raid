@@ -402,7 +402,7 @@ nav .navactive {
   inset: 0;
   z-index: 60;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   gap: 12px;
   padding: 18px clamp(16px, 4vw, 58px) 22px;
   overflow: auto;
@@ -484,6 +484,7 @@ nav .navactive {
   min-height: 0;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
   padding: 5px 0;
@@ -781,6 +782,7 @@ nav .navactive {
   border-radius: 22px;
   box-shadow: 0 5px #382458;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 16px;
   width: min(610px, 100%);
@@ -1019,6 +1021,9 @@ nav .navactive {
   .gamecard .card-description {
     font-size: 11px;
   }
+  .float-item {
+    padding: 8px 3px;
+  }
   .slot {
     width: 95px;
     min-height: 166px;
@@ -1190,6 +1195,18 @@ nav .navactive {
   }
   .pickup-orb b {
     font-size: 21px;
+  }
+}
+/* Small phones: the logo makes room for the counters and the two buttons beside them. */
+@media (max-width: 380px) {
+  .brandmark {
+    display: none;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .float-item small {
+    font-size: 10px;
   }
 }
 @media (max-height: 620px) and (min-width: 671px) {
