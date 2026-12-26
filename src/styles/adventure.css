@@ -268,7 +268,7 @@ select:focus-visible {
   border-radius: 16px;
   box-shadow: 0 3px #392951;
 }
-.world[data-mode='city'] .street-steps {
+.world:not([data-mode='art']) .street-steps {
   display: none;
 }
 .world[data-mode='art'] .map-bottom {
