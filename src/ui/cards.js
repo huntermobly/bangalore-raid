@@ -1,5 +1,5 @@
 // Deck building, the card book, the 3D model gallery and fusion.
-import { DECK_SIZE, TYPES, fuse, typesOf } from '../game/engine.js';
+import { DECK_SIZE, TYPES, extraOf, fuse, typesOf } from '../game/engine.js';
 import { state, save } from '../state.js';
 import { ASSETS, art, cardArt, model } from './assets.js';
 import { dialog, head, show } from './dialog.js';
@@ -64,8 +64,9 @@ function toggleDeck(id) {
 }
 
 function pickStrongestDeck() {
+  const extra = (card) => Math.max(...typesOf([card]).map((type) => extraOf(card, type)));
   state.deck = [...state.cards]
-    .sort((a, b) => b.level - a.level)
+    .sort((a, b) => b.level - a.level || extra(b) - extra(a))
     .slice(0, DECK_SIZE)
     .map((c) => c.id);
   save();

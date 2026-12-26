@@ -5,7 +5,6 @@ import {
   MAX_HP,
   TYPES,
   autoPick,
-  bossById,
   eligible,
   levelOf,
   newBattle,
@@ -16,7 +15,7 @@ import {
   xpFor,
 } from '../game/engine.js';
 import { isOpen } from '../game/city.js';
-import { state, save, currentDeck, addCard } from '../state.js';
+import { state, save, addCard, bossNow, currentDeck, today } from '../state.js';
 import { art, model } from './assets.js';
 import { cardHTML, collection, markSelected } from './cards.js';
 import { close, dialog, head, show } from './dialog.js';
@@ -86,15 +85,17 @@ export function bossList() {
   };
   show(
     'bosses',
-    head('Raid encounters', 'Challenge solo bosses. Each turn, choose 2 of the 4 cards you draw.') +
-      `<div class="boss-list">${BOSSES.map(row).join('')}</div>`,
+    head(
+      'Raid encounters',
+      'Each turn, choose 2 of the 4 cards you draw. Bosses get tougher with every level you reach.',
+    ) + `<div class="boss-list">${BOSSES.map(({ id }) => row(bossNow(id))).join('')}</div>`,
   );
 }
 
 // `again` lets a player retry at once, even if a bot has cleared the boss in the meantime.
 export function startFight(id, again = false) {
   dropFinishedRaid();
-  const boss = bossById(id);
+  const boss = bossNow(id);
   if (battle) {
     if (battle.boss.id !== id) toast(`Finish your raid against ${battle.boss.name} first.`);
     return battleScreen();
@@ -229,7 +230,6 @@ function playTurn() {
 
 // ---- Results and rewards ---------------------------------------------------
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 // Each boss gives one reward a day for a win, and one small card a day for a loss.
 const rewardKey = () => battle.boss.id + (battle.result === 'win' ? '' : '-loss');
 const rewardOpen = () => !battle.rewardClaimed && state.rewards[rewardKey()] !== today();
@@ -265,7 +265,8 @@ function resultScreen() {
 // What the XP of the win that has just been counted did.
 function levelNews(boss) {
   const { level, xp, limit } = levelOf(state.xp);
-  if (level > levelOf(state.xp - xpFor(boss)).level) return `You reached level ${level}!`;
+  const before = levelOf(state.xp - xpFor(boss)).level;
+  if (level > before) return `You reached level ${level}! Bosses are tougher now.`;
   return `${limit - xp} XP to go until level ${level + 1}.`;
 }
 

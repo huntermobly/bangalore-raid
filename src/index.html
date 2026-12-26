@@ -71,8 +71,9 @@
             aria-label="City map. Click a road to walk there, or use the arrow keys or W, A, S and D. Drag to look around."
           ></canvas>
           <div id="adventureWorld" class="adventure-world" hidden>
+            <div class="street-view"><i></i><i></i><i></i></div>
             <div class="art-vignette"></div>
-            <div id="artPins" class="art-pins"></div>
+            <div id="streetLine" class="street-line"></div>
           </div>
           <div class="maphead">
             <div class="location">
@@ -99,6 +100,11 @@
             </div>
           </div>
           <div class="map-bottom">
+            <div class="street-steps">
+              <button class="ghost" data-action="street-back" id="streetBack" aria-label="Back">‹</button>
+              <p role="status"><b id="streetCount"></b><small id="streetNote"></small></p>
+              <button class="primary" data-action="street-forward" id="streetForward">Forward ›</button>
+            </div>
             <div class="maplegend" aria-label="Map marker colours">
               <span class="legend-attack"><svg class="ico" aria-hidden="true"><use href="#i-sword"></use></svg> Attack</span>
               <span class="legend-shield"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Shield</span>

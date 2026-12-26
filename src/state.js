@@ -1,6 +1,16 @@
 // Everything the player who is logged in has: cards, XP, the raid they are in, their map and settings.
 // The database keeps one record of it per player.
-import { DECK_SIZE, TYPES, makeCard, starter, typesOf } from './game/engine.js';
+import {
+  DECK_SIZE,
+  TYPES,
+  atLevel,
+  bossById,
+  itemByName,
+  levelOf,
+  makeCard,
+  starter,
+  typesOf,
+} from './game/engine.js';
 
 const EARLY_KEY = 'blr-raid-v1'; // where local storage kept progress in older versions
 let store = null;
@@ -8,11 +18,16 @@ let player = ''; // the id of their account
 let stored = ''; // what the database has of the state, as text
 let otherTabs = null;
 
+// How often each item was found. The items among the first cards count as found once.
+const firstFinds = (cards) =>
+  Object.fromEntries(cards.filter(({ name }) => itemByName(name)).map(({ name }) => [name, 1]));
+
 function freshState() {
   const cards = starter();
   return {
     cards,
     deck: cards.map((c) => c.id),
+    found: firstFinds(cards),
     collected: 0,
     fusions: 0,
     wins: 0,
@@ -44,6 +59,7 @@ function completed(saved) {
     ...freshState(),
     ...saved,
     cards: saved.cards.map(renewed),
+    found: saved.found || firstFinds(saved.cards),
     deck: [...new Set(deck)].filter((id) => owned.has(id)).slice(0, DECK_SIZE),
     // Older saves kept a list of collected ids instead of a count.
     collected: Array.isArray(saved.collected) ? saved.collected.length : Number(saved.collected) || 0,
@@ -126,9 +142,28 @@ export function resetProgress() {
 
 export const currentDeck = () => state.deck.map((id) => state.cards.find((c) => c.id === id)).filter(Boolean);
 
+// The day in Bangalore. Daily rewards and the Adventure street change with it.
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+// A boss as strong as the player meets it at their level.
+export const bossNow = (id) => atLevel(bossById(id), levelOf(state.xp).level);
+
+// Every time an item is found again, all cards of it have one point more.
+const extraPoints = (name) => Math.max(0, (state.found[name] || 0) - 1);
+// The card that finding an item now would give.
+export const cardFor = (name) => makeCard(name, 1, state.found[name] || 0);
+
 export function addCard(name, level = 1) {
-  const card = makeCard(name, level);
+  const card = makeCard(name, level, extraPoints(name));
   state.cards.push(card);
   if (state.deck.length < DECK_SIZE) state.deck.push(card.id);
-  return card;
+}
+
+export function collect(name, level = 1) {
+  state.collected++;
+  state.found[name] = (state.found[name] || 0) + 1;
+  state.cards = state.cards.map((card) =>
+    card.name === name ? { ...card, values: makeCard(name, card.level, extraPoints(name)).values } : card,
+  );
+  addCard(name, level);
 }

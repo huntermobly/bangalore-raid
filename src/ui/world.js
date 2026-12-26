@@ -1,9 +1,8 @@
 // The map panel: the game loop, walking, both world views and the sidebar beside them.
-import { TYPES, bossById, itemByName, makeCard } from '../game/engine.js';
+import { TYPES, bossById } from '../game/engine.js';
 import {
   TICK_MS,
   arrivals,
-  collectLoot,
   createCity,
   findPath,
   flood,
@@ -16,11 +15,11 @@ import {
   ticksPerStep,
 } from '../game/city.js';
 import { BANGALORE_BLOCK } from '../game/maps.js';
-import { state, save } from '../state.js';
-import { art, model } from './assets.js';
-import { EFFECTS } from './cards.js';
+import { state, save, bossNow, cardFor } from '../state.js';
+import { goAlong, openStreet } from './adventure.js';
+import { art } from './assets.js';
 import { drawCity, layout, tileAtPoint } from './city-view.js';
-import { close, dialog, head, show } from './dialog.js';
+import { dialog } from './dialog.js';
 import { $, icon, refill, toast, typeIcon } from './dom.js';
 import { gain } from './hud.js';
 import { office } from './office.js';
@@ -29,11 +28,7 @@ import { lesson } from './tutorial.js';
 
 const BUILT_IN = parseMap(BANGALORE_BLOCK);
 const BEHIND_WINDOW_MS = 100; // how often the map is drawn while a window covers it
-const ART_SPOTS = [
-  [18, 62],
-  [71, 61],
-  [30, 41],
-]; // where loot floats over the Adventure picture, in percent
+const NEARBY = 3; // how many objects the sidebar lists
 
 export const world = { map: BUILT_IN, city: null };
 // cityStep and playerStep run from 0 to 1 while the bots and the player slide to their next tile.
@@ -63,7 +58,7 @@ export function restart() {
   const bots = world.city.bots.length;
   $('#mapStatus').textContent = ` · ${bots} bot raider${bots === 1 ? '' : 's'}`;
   recenter();
-  refreshWorld(true);
+  setView(state.viewMode);
 }
 
 // ---- What happens in the city ----------------------------------------------
@@ -108,6 +103,7 @@ function react(events) {
 // ---- Walking ---------------------------------------------------------------
 
 function walkTo(target) {
+  if (inArt()) setView('city');
   const { city } = world;
   const path = findPath(city, city.player, target);
   if (!path) return toast('That spot is blocked. Walk on roads, walkways or parks.');
@@ -120,8 +116,9 @@ function walkTo(target) {
 // Direction keys that are down, the latest last. A short tap still walks one tile.
 const held = [];
 export function press(step) {
-  if (inArt() || held.includes(step)) return;
+  if (held.includes(step)) return;
   held.push(step);
+  if (inArt()) return goAlong(-step[1]); // up is forward
   const { map, player } = world.city;
   const next = { x: player.x + step[0], y: player.y + step[1] };
   player.path = isWalkable(map, next.x, next.y) ? [next] : [];
@@ -207,10 +204,9 @@ function bindPointer() {
   );
 }
 
-// ---- Sidebar and Adventure view --------------------------------------------
+// ---- Sidebar ---------------------------------------------------------------
 
 let shown = '';
-const spots = []; // the loot at each Adventure spot: it stays there until it is taken
 
 function refreshWorld(force = false) {
   const { city } = world;
@@ -222,7 +218,7 @@ function refreshWorld(force = false) {
   )[0];
   $('#spawnCount').textContent = loot.length;
   // Rebuild the lists only when they change, so a row never vanishes under the pointer mid-click.
-  const nearest = loot.slice(0, ART_SPOTS.length);
+  const nearest = loot.slice(0, NEARBY);
   const key = [...nearest.map((l) => l.id), boss.id, boss.slainBy].join();
   if (key === shown && !force) return;
   shown = key;
@@ -232,75 +228,24 @@ function refreshWorld(force = false) {
       '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>',
   );
   refill($('#nearbyBoss'), bossCard(boss));
-
-  ART_SPOTS.forEach((_, i) => {
-    if (!nearest.includes(spots[i])) spots[i] = nearest.find((l) => !spots.includes(l));
-  });
-  refill($('#artPins'), spots.map(lootBeacon).join('') + (boss.slainBy === null ? bossBeacon(boss) : ''));
 }
 
-const typeOf = (item) => itemByName(item).type;
-const powerOf = (item) => makeCard(item).values[typeOf(item)];
-
 function lootRow({ id, item }) {
-  const type = typeOf(item);
-  return `<button class="object-row" data-action="${inArt() ? 'object' : 'walk-loot'}" data-id="${id}">
+  const [[type, power]] = Object.entries(cardFor(item).values);
+  return `<button class="object-row" data-action="walk-loot" data-id="${id}">
     <span class="object-icon">${art(item)}</span>
-    <span><b>${item}</b><small class="legend-${type}">${typeIcon(type)} ${TYPES[type]} · ${powerOf(item)} power</small></span>
-    <span class="collect">${inArt() ? 'Collect' : 'Walk'}</span></button>`;
+    <span><b>${item}</b><small class="legend-${type}">${typeIcon(type)} ${TYPES[type]} · ${power} power</small></span>
+    <span class="collect">Walk</span></button>`;
 }
 
 function bossCard(boss) {
-  const { name, desc, hp } = bossById(boss.id);
+  const { name, desc, hp } = bossNow(boss.id);
   const cleared = boss.slainBy !== null;
-  const label = inArt() ? 'Challenge boss' : 'Walk to boss';
   return `<div class="boss-preview"><div class="boss-icon">${art(name)}</div><div><h3>${name}</h3>
       <p>${cleared ? `Cleared by ${winnerName(boss)}. It comes back within a minute.` : desc}</p>
       <div class="bossmeta"><span>${icon('heart')} ${hp} HP</span><span>Solo</span></div></div></div>
-    <button class="primary full" data-action="${inArt() ? 'fight' : 'walk-boss'}" data-id="${boss.id}"
-      ${cleared ? 'disabled' : ''}>${label} ${icon('sword')}</button>`;
-}
-
-function lootBeacon(loot, i) {
-  if (!loot) return '';
-  const { id, item } = loot;
-  const type = typeOf(item);
-  const [x, y] = ART_SPOTS[i];
-  return `<button class="art-beacon ${type}" style="--x:${x}%;--y:${y}%" data-action="object" data-id="${id}"
-      aria-label="Collect ${item}, ${TYPES[type]}"><span class="beacon-beam"></span>
-    <span class="beacon-orb">${art(item)}</span>
-    <span class="beacon-label"><b>${item}</b><small>${typeIcon(type)} ${TYPES[type]}</small></span></button>`;
-}
-
-function bossBeacon({ id }) {
-  const { name, hp } = bossById(id);
-  return `<button class="art-beacon boss boss-beacon" style="--x:53%;--y:32%" data-action="fight" data-id="${id}">
-    <span class="beacon-orb">${art(name)}</span>
-    <span class="beacon-label"><b>${name}</b><small>Boss · ${hp} HP</small></span></button>`;
-}
-
-function objectFound(id) {
-  const loot = world.city.loot.find((l) => l.id === id);
-  if (loot.takenBy !== null) return toast('Another raider took it first.');
-  const { item } = loot;
-  const type = typeOf(item);
-  show(
-    'object',
-    head('Object discovered', 'Add a new card to your deck!') +
-      `<div class="collect-hero"><div class="card-art model-pickup">${model(item)}</div><h2>${item}</h2>
-        <p class="legend-${type}">${typeIcon(type)} ${TYPES[type]} ${powerOf(item)} · Level 1</p><p>${EFFECTS[type]}</p></div>
-      <p class="sub">Collect this card to use it in battle or fuse it with another level 1 card.</p>
-      <button class="primary full" data-action="claim" data-id="${id}">Collect object</button>`,
-    true,
-  );
-}
-
-function claim(id) {
-  const item = collectLoot(world.city, id, 'You');
-  close();
-  if (!item) return toast('Another raider took it first.');
-  gain(item);
-  refreshWorld();
+    <button class="primary full" data-action="walk-boss" data-id="${boss.id}"
+      ${cleared ? 'disabled' : ''}>Walk to boss ${icon('sword')}</button>`;
 }
 
 // ---- Display settings ------------------------------------------------------
@@ -319,6 +264,7 @@ function setView(mode) {
   $('#adventureWorld').hidden = mode !== 'art';
   $('#cityMode').setAttribute('aria-pressed', String(mode !== 'art'));
   $('#artMode').setAttribute('aria-pressed', String(mode === 'art'));
+  if (mode === 'art') openStreet();
   save();
   refreshWorld(true);
 }
@@ -341,8 +287,6 @@ export const actions = {
   recenter,
   'walk-loot': (id) => walkTo(world.city.loot.find((l) => l.id === id)),
   'walk-boss': (id) => walkTo(bossInCity(id)),
-  object: objectFound,
-  claim,
 };
 
 // ---- The game loop ---------------------------------------------------------
@@ -358,7 +302,6 @@ export function startWorld() {
   }
   restart();
   setNight(Boolean(state.night));
-  setView(state.viewMode);
   connectCity({
     winnerOf: (id) => bossInCity(id) && winnerName(bossInCity(id)),
     onWin(id) {

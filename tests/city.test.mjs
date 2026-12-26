@@ -174,7 +174,9 @@ test('in a slow city everyone moves less, and loot and bosses still return on ti
     const city = newCity(5);
     const movers = [...city.bots, ...city.vehicles];
     markSlain(city, 'signal', 'You');
-    City.collectLoot(city, 'loot-0', 'You');
+    const [{ x, y }] = city.loot;
+    Object.assign(city.player, { x, y });
+    City.arrivals(city); // takes that loot
     let tiles = 0;
     let lootBack = 0;
     for (let tick = ticks; tick <= 120; tick += ticks) {

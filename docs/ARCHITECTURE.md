@@ -12,6 +12,7 @@ flowchart TD
     APP --> WORLD[ui/world.js: game loop, input, sidebar]
     WORLD --> CITY[game/city.js: map, paths, bots, timing]
     WORLD --> VIEW[ui/city-view.js: canvas]
+    WORLD --> STREET[ui/adventure.js: a street with 30 objects]
     SCREENS --> ENGINE[game/engine.js: cards and combat]
     CITY --> ENGINE
     WORLD --> MAPS[game/maps.js or a custom map]
@@ -34,6 +35,9 @@ unfinished raid can be saved and resumed.
   A raid still open after 40 turns ends as a loss, so a deck that cannot win never locks the player in.
 - `autoPick(battle)` chooses a sensible pair. The **Pick for me** button and the bots both use it.
 - `levelOf(total)` turns a player's XP into a level. Only the total is saved.
+- `atLevel(boss, level)` gives a boss with the HP and hits it has for a player of that level.
+- `makeCard(name, level, extra)` adds the points an item gained by being found again. `state.js` counts the
+  finds, and `fuse` keeps the points of the better card.
 
 `rng` defaults to `Math.random`. Tests pass a seeded generator, which makes a whole city repeatable.
 
@@ -62,6 +66,16 @@ player. If somebody else beats the boss first, the raid ends without a win.
 
 The timing constants at the top of `city.js` set the balance. After changing them, run the tests: they
 play three one-hour games and fail if raids dry up or a boss becomes unbeatable.
+
+## The Adventure street
+
+`street.js` has the rules: 30 objects, a place in the line, and one object a day. `newStreet(day)` puts every
+item in the line at least once, so each of them can be the choice of the day.
+
+`adventure.js` sets one CSS property, `--walked`, to the number of objects the player has passed.
+`adventure.css` works out the rest from it: where each object is, how large and how blurry it looks, and how
+far away the boss is. The browser slides the property to its new value, so opening the view at the boss
+and zooming out is the same movement as walking, only backwards and faster.
 
 ## Drawing
 
@@ -92,9 +106,10 @@ stop somebody who opens the developer tools. Real protection would need a server
 ## Saved state
 
 `database.js` opens the IndexedDB database `bangalore-raid`. Its table `progress` has one record per player,
-under the id of their account. The record holds everything in `state`: cards, deck, counters, XP, beaten
-bosses, daily rewards, an unfinished raid, tutorial progress, display choices and any custom map. Positions
-of bots and loot are not saved: a reload starts a new round on the same map.
+under the id of their account. The record holds everything in `state`: cards, deck, counters, XP, how often
+each item was found, beaten bosses, daily rewards, today's Adventure street, an unfinished raid, tutorial
+progress, display choices and any custom map. Positions of bots and loot are not saved: a reload starts a
+new round on the same map.
 
 `openProgress` loads the record when a player logs in, before the game opens. `save()` writes it after every
 change, and tells the player's other tabs, which then start again from the newer progress.
@@ -116,5 +131,6 @@ database at the first login. Progress from before there were accounts goes to th
 | --- | --- |
 | `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion, XP and levels |
 | `city.test.mjs` | Map checks, paths, loot, bosses, bot rules, hour-long seeded games |
+| `adventure.test.mjs` | The street, one object a day, item points, bosses that get tougher |
 | `accounts.test.mjs` | Unique names, password checks and hashes, a record for every player, progress from older versions |
 | `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, all pictures and models, documented maps, the build |

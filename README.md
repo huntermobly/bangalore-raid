@@ -47,12 +47,13 @@ The game is plain JavaScript, with no framework, game engine or 3D library. Thes
 | [City simulation](src/game/city.js) | Moves bots and traffic step by step, and keeps the loot and boss timers. The player has a separate clock, so a click or key press answers at once. With a fixed seed, a whole game replays move for move |
 | [Bot raiders](src/game/city.js) | Pick a target no other bot is after, take the shortest path, fuse spare cards, and fight turn by turn in the same combat engine as you |
 | [Combat engine](src/game/engine.js) | Holds 21 items, 13 fusion recipes, five bosses and the turn rules. A raid is plain data, so an unfinished one survives a page reload |
+| [Adventure street](src/ui/adventure.js) | Walks the camera along 30 objects to the last boss. The style sheet draws size, place and blur from one number |
 | [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
 | [3D model viewer](src/ui/model-renderer.js) | Reads glTF files and draws them with its own WebGL2 shaders, matrix maths and animation |
 | [Player accounts](src/accounts.js) | Keep every username unique and every password as a salted hash |
 | [Local database](src/database.js) | Keeps the accounts, and everything each player has, inside the browser |
 | [Map checker](src/game/city.js) | Refuses a custom map with mistakes or unreachable loot and bosses, and says what to fix |
-| [Build](scripts/build.mjs) | Joins 20 modules into one script, so the game also opens with a double-click |
+| [Build](scripts/build.mjs) | Joins 22 modules into one script, so the game also opens with a double-click |
 
 The rules in `src/game/` never touch the browser, so a test can play an hour of the game in under a
 second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work together.
@@ -84,7 +85,8 @@ flowchart TD
 1. **Walk** the city: click or tap a road, or hold an arrow key or WASD. Drag to look around, scroll or
    pinch to zoom.
 2. **Collect** everyday items by walking over them. Each becomes a card. You start with six, and a raid
-   takes eight. The three rooms of the **Office** hold more items, and they refill every ten minutes.
+   takes eight. Finding an item again makes all its cards stronger. The three rooms of the **Office** hold
+   more items, and they refill every ten minutes.
 3. **Fuse** two cards of the same level into a stronger one.
 4. **Build** a deck of exactly eight cards, or let the game pick your strongest ones.
 5. **Raid** a boss by stopping on its tile. Draw four cards, play two, and act before the boss does. It
@@ -116,6 +118,8 @@ flowchart TD
 | Length | A raid ends as a loss after 40 turns, and you can give up at any time |
 | Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
 | XP | A win gives as much XP as the boss had HP. Level 1 takes 100 XP, and every next level 25% more |
+| Item points | Every time you find an item again, all its cards get 1 more point of attack, shield or healing. A fused card keeps the points of its better half |
+| Harder raids | With every level you reach, bosses have 25% more HP and hit 15% harder, so keep collecting |
 | City speed | Bots and traffic start at half speed and get faster with every XP, up to full speed at 100 XP. You always walk at the same speed |
 | Losing | You keep every card and can retry |
 
@@ -151,7 +155,8 @@ Every boss repeats four moves: two hits, a turn of charging, and one big hit.
 
 Three bot raiders share the block with you. They follow the same rules as you do: they collect loot,
 fuse cards, need a legal deck, and fight each raid turn by turn in the same combat engine. You can watch
-a boss's health drop on the map while a bot fights it.
+a boss's health drop on the map while a bot fights it. Bots have no levels: they always meet the bosses, and
+the items, at their first strength.
 
 At every step, each bot does the first thing on this list that fits. A step lasts a second for a new
 player and half a second from 100 XP on, so beginners get a head start.
@@ -164,12 +169,14 @@ player and half a second from 100 XP on, so beginners get a head start.
 
 Loot comes back after 20 seconds and a beaten boss after a minute, so the city never runs out of raids.
 
-The **Adventure** button switches to an illustrated street, where you can collect loot and challenge a
-boss without walking.
+### The Adventure street
 
-| Day | Night |
-| :---: | :---: |
-| <img src="src/art/city-day.webp" alt="Bright anime city street" width="480"> | <img src="src/art/city-night.webp" alt="The same street lit at night" width="480"> |
+<img src="docs/screenshots/adventure.webp" alt="The Adventure street: a banana is right ahead, a line of blurry objects winds along the road, and The Silk Board Jam waits out of focus at its end" width="100%">
+
+**Adventure** opens at The Silk Board Jam, then zooms out along a street with 30 objects between you and the
+boss. **Forward** or the up key walks on, and the objects come into focus one by one, until you stand in
+front of the boss. You can take one object a day here. Everything else you have to collect in the city.
+Every day has a new street.
 
 ### Make your own city
 
@@ -223,6 +230,8 @@ The suite takes a few seconds and covers:
 
 - **Combat:** legal decks, turn order, shields, healing, draws, every fusion recipe, XP, and raids that
   nobody can win.
+- **Growth:** item points, tougher bosses with every level, and the one object a day from the Adventure
+  street.
 - **City:** map checks, shortest paths, walking, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.

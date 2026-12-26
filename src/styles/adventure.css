@@ -41,13 +41,62 @@ select:focus-visible {
   color: #3e2855;
   border-color: #b78b2c;
 }
+/* The Adventure view. --walked is how many objects the player has passed. The script sets it, it glides
+   to its new value, and everything in the street follows from it. The view opens at the boss, after all
+   30 objects, and zooms out from there to the player. */
+@property --walked {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 .adventure-world {
+  --left: calc(1 - var(--walked) / 30); /* of the way to the boss: 1 at the start, 0 at the boss */
+  --sky: #629cdd;
+  --road: #797a93;
   position: absolute;
   inset: 0;
-  background: url('../art/city-day.webp') 50% 50% / cover no-repeat;
   overflow: hidden;
+  container-type: size;
+  background: linear-gradient(var(--sky) 35%, var(--road) 50%);
+  transition: --walked 0.7s ease-out;
+  animation: zoom-out 4s ease-in-out;
 }
 .night .adventure-world {
+  --sky: #1c1b5e;
+  --road: #222a6e;
+}
+@keyframes zoom-out {
+  0%,
+  35% {
+    --walked: 30;
+  }
+}
+/* The picture gets smaller and blurry as the boss gets further away. Mirrored copies continue it at
+   the sides. The transform keeps the feet of the boss, at 53% and 51%, on the street. */
+.street-view {
+  --width: max(100cqw, 177.9cqh);
+  position: absolute;
+  width: var(--width);
+  aspect-ratio: 1599 / 899;
+  left: calc(50cqw - var(--width) / 2);
+  top: calc(50cqh - var(--width) * 0.2811);
+  transform-origin: 53% 51%;
+  transform: translateY(calc(var(--left) * -9cqh)) scale(calc(1 - 0.4 * var(--left)));
+  filter: blur(calc(var(--left) * 7px));
+}
+.street-view i {
+  position: absolute;
+  inset: 0;
+  background: url('../art/city-day.webp') 0 0 / 100% 100%;
+  mask-image: linear-gradient(transparent, #000 14%, #000 82%, transparent);
+}
+.street-view i:nth-child(2) {
+  transform: translateX(-100%) scaleX(-1);
+}
+.street-view i:nth-child(3) {
+  transform: translateX(100%) scaleX(-1);
+}
+.night .street-view i {
   background-image: url('../art/city-night.webp');
 }
 .art-vignette {
@@ -56,49 +105,81 @@ select:focus-visible {
   background: linear-gradient(180deg, #271d4940 0%, transparent 28%, transparent 72%, #1c173d50 100%);
   pointer-events: none;
 }
-.art-pins {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* The line of objects goes from the player's feet to a point behind the boss, with dots between the
+   objects. A thing that is --at steps ahead looks --size times as large as one right here. */
+.street-line {
+  --far-x: calc(50cqw + 0.03 * max(100cqw, 177.9cqh));
+  --far-y: calc(42cqh - 12cqh * var(--left));
+  --near-y: calc(100cqh - 86px); /* right above the controls */
+  --orb: clamp(44px, 14cqh, 84px);
 }
-.art-beacon {
-  --beacon: #ffd56e;
+.street-line > * {
+  --at: max(-1, var(--i) - var(--walked)); /* things behind the player stay at -1, where they are gone */
+  --size: calc(1 / (1 + 0.11 * var(--at)));
   position: absolute;
-  left: var(--x);
-  top: var(--y);
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 100%;
+  transform: translate(
+      calc(-50% + var(--far-x) + (50cqw - var(--far-x) + var(--side) * min(27cqw, 240px)) * var(--size)),
+      calc(-100% + var(--far-y) + (var(--near-y) - var(--far-y)) * var(--size))
+    )
+    scale(var(--size));
+}
+.street-line > i {
+  width: 20px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff3c4;
+  opacity: clamp(0, 0.85 + 3 * var(--at), 0.85);
+}
+.street-line > .art-beacon {
+  --beacon: #ffd56e;
   display: grid;
   justify-items: center;
   gap: 2px;
-  z-index: 1;
-  min-width: 72px;
-  filter: drop-shadow(0 3px 3px #27204470);
+  z-index: calc(30 - var(--i));
   padding: 4px;
+  opacity: clamp(0, 1 + 2 * var(--at), 1);
+  filter: blur(calc(clamp(0, 1.3 * var(--at) - 0.3, 5) * 1px));
 }
-.art-beacon.attack {
+.street-line > .art-beacon:disabled {
+  pointer-events: none;
+}
+.street-line > .taken {
+  filter: grayscale(0.8);
+}
+.street-line > .attack {
   --beacon: #ff83a6;
 }
-.art-beacon.shield {
+.street-line > .shield {
   --beacon: #67caff;
 }
-.art-beacon.heal {
+.street-line > .heal {
   --beacon: #68f8a6;
 }
 .beacon-beam {
   position: absolute;
-  width: 55px;
-  height: 145px;
-  top: -60px;
+  width: calc(var(--orb) * 0.88);
+  height: calc(var(--orb) * 2);
+  top: calc(var(--orb) * -0.85);
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--beacon) 64%, transparent));
   clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%);
   opacity: 0.58;
   z-index: -1;
   box-shadow: 0 0 28px var(--beacon);
+  transition: opacity 0.4s;
+}
+/* Only the object in front of the player moves, and has its light and its name. */
+.art-beacon:disabled .beacon-orb {
+  animation: none;
+}
+.art-beacon:not(.boss-beacon):disabled :is(.beacon-beam, .beacon-label) {
+  opacity: 0;
 }
 .beacon-orb {
-  width: 59px;
-  height: 59px;
+  width: var(--orb);
+  height: var(--orb);
   border-radius: 50%;
   background: radial-gradient(circle at 30% 23%, #fff, var(--beacon) 75%);
   border: 3px solid #3b2855;
@@ -111,9 +192,12 @@ select:focus-visible {
   color: #704316;
   animation: beacon-float 2.6s ease-in-out infinite;
 }
-.boss-beacon .beacon-orb {
-  background: radial-gradient(#fffad2, #ffbd49);
-  font-size: 32px;
+/* The name of the boss belongs to the picture, and shows only while the view is there. */
+.street-line > .boss-beacon {
+  z-index: 31;
+  transform: translate(calc(-50% + var(--far-x)), 36cqh);
+  opacity: clamp(0, 1 - var(--at), 1);
+  filter: none;
 }
 .beacon-label {
   display: grid;
@@ -124,9 +208,10 @@ select:focus-visible {
   box-shadow: 0 3px #382050;
   line-height: 1.1;
   min-width: 95px;
-  max-width: 180px;
+  max-width: 220px;
   color: #322348;
   white-space: normal;
+  transition: opacity 0.4s;
 }
 .beacon-label b {
   font-size: 13px;
@@ -167,8 +252,48 @@ select:focus-visible {
 .location .accent {
   color: #df4e97;
 }
-.world[data-mode='art'] .live-control {
+.world[data-mode='art'] :is(.live-control, .maplegend, .city-feed, [data-action='office']) {
   display: none;
+}
+.street-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 8px;
+  pointer-events: auto;
+  color: #392555;
+  background: #fff7e6f5;
+  border: 2px solid #42325f;
+  border-radius: 16px;
+  box-shadow: 0 3px #392951;
+}
+.world[data-mode='city'] .street-steps {
+  display: none;
+}
+.world[data-mode='art'] .map-bottom {
+  bottom: 8px;
+}
+.street-steps :is(button, p) {
+  white-space: nowrap;
+}
+.street-steps p {
+  display: grid;
+  min-width: 130px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+.street-steps small {
+  overflow: hidden;
+  color: #6a5a80;
+  text-overflow: ellipsis;
+}
+.street-steps .ghost {
+  padding: 9px 14px;
+}
+.street-steps button:disabled {
+  opacity: 0.45;
 }
 .view-modes {
   top: 120px;
@@ -955,39 +1080,6 @@ nav .navactive {
   .city-feed {
     font-size: 10px;
   }
-  .beacon-orb {
-    width: 44px;
-    height: 44px;
-    font-size: 23px;
-  }
-  .boss-beacon .beacon-orb {
-    font-size: 24px;
-  }
-  .beacon-label {
-    min-width: 72px;
-    max-width: 116px;
-    padding: 4px 5px;
-  }
-  .beacon-label b {
-    font-size: 11px;
-  }
-  .beacon-label small {
-    font-size: 10px;
-  }
-  .art-beacon {
-    min-width: 55px;
-  }
-  .beacon-beam {
-    width: 40px;
-    height: 100px;
-    top: -35px;
-  }
-  .boss-beacon {
-    top: 42%;
-  }
-  .art-beacon:not(.boss-beacon) {
-    top: calc(var(--y) + 5%);
-  }
   nav {
     height: 67px;
     gap: 2px;
@@ -1208,6 +1300,17 @@ nav .navactive {
   }
 }
 @media (max-width: 380px) {
+  .street-steps {
+    gap: 6px;
+    padding: 6px;
+  }
+  .street-steps p {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .street-steps .primary {
+    padding: 11px 12px;
+  }
   .float-item small {
     font-size: 10px;
   }
@@ -1288,8 +1391,8 @@ nav .navactive {
   padding: 2px;
 }
 .beacon-orb .asset-art {
-  width: 52px;
-  height: 52px;
+  width: calc(var(--orb) - 10px);
+  height: calc(var(--orb) - 10px);
   padding: 2px;
 }
 .boss-icon .asset-art {
@@ -1497,10 +1600,6 @@ raid-model.model-ready .model-fallback {
     font-size: 34px;
     width: 54px;
     height: 54px;
-  }
-  .beacon-orb .asset-art {
-    width: 39px;
-    height: 39px;
   }
   .model-pickup {
     height: 180px;

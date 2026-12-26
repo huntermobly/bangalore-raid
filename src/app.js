@@ -1,5 +1,6 @@
 // Entry point: connects the page's buttons, keys and saved progress to the screens and the city.
 import { state, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
+import { actions as adventureActions } from './ui/adventure.js';
 import { actions as cardActions, clearFusion } from './ui/cards.js';
 import { close, dialog } from './ui/dialog.js';
 import { $ } from './ui/dom.js';
@@ -14,6 +15,7 @@ import './ui/model-renderer.js';
 
 // A button names its action in data-action, and what it acts on in data-id.
 const actions = {
+  ...adventureActions,
   ...cardActions,
   ...lessonActions,
   ...loginActions,

@@ -231,19 +231,13 @@ export function createCity(map, rng = Math.random) {
 
 const bossAt = (city, p) => city.bosses.find((b) => samePlace(b, p));
 
-// Takes the loot a walker stands on, if there is any, and reports it.
+// Takes the loot a walker stands on off the map until it returns, if there is any, and reports it.
 function pickUp(city, walker, who) {
   const loot = city.loot.find((l) => l.takenBy === null && samePlace(l, walker));
-  return loot ? [{ type: 'loot', who, item: collectLoot(city, loot.id, who) }] : [];
-}
-
-// Takes an item off the map until it returns. Gives the item name, or null if it is gone.
-export function collectLoot(city, id, who) {
-  const loot = city.loot.find((l) => l.id === id);
-  if (!loot || loot.takenBy !== null) return null;
+  if (!loot) return [];
   loot.takenBy = who;
   loot.returnsAt = city.tick + LOOT_RETURNS;
-  return loot.item;
+  return [{ type: 'loot', who, item: loot.item }];
 }
 
 // Clears a boss from the map until it returns. The first raider to win gets the credit.

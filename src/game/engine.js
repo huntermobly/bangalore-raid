@@ -106,9 +106,10 @@ export const rewardItem = (type) => BASIC.find((item) => item.type === type).nam
 
 // ---- Cards and fusion ------------------------------------------------------
 
-export function makeCard(name, level = 1) {
+// `extra` are the points that an item gained because the player found it again.
+export function makeCard(name, level = 1, extra = 0) {
   const { type } = itemByName(name);
-  return { id: crypto.randomUUID(), name, level, values: { [type]: POWER[type][level] } };
+  return { id: crypto.randomUUID(), name, level, values: { [type]: POWER[type][level] + extra } };
 }
 // The six cards of a new player: the two from the lesson, and four more. A raid takes eight.
 export const starter = () => [
@@ -120,8 +121,14 @@ export const starter = () => [
 export const typesOf = (cards) =>
   Object.keys(TYPES).filter((type) => cards.some((card) => card.values[type]));
 
-// Joins two cards of one level into one a level higher. A pair with three types needs `keep`:
-// the two types the new card gets.
+// How far a card is above the usual power of its level.
+export function extraOf(card, type) {
+  const power = typesOf([card]).length > 1 ? MIXED_POWER : POWER;
+  return card.values[type] - power[type][card.level];
+}
+
+// Joins two cards of one level into one a level higher, which keeps the extra points of the better one.
+// A pair with three types needs `keep`: the two types the new card gets.
 export function fuse(a, b, keep = []) {
   if (!a || !b || a.id === b.id || a.level !== b.level || a.level >= TOP_LEVEL) {
     throw Error('Choose two different cards of the same level, below level 3.');
@@ -139,15 +146,28 @@ export function fuse(a, b, keep = []) {
     types.length > 1
       ? types.map((type) => TYPES[type]).join(' + ')
       : (level === TOP_LEVEL ? 'Ultra ' : 'Super ') + a.name.replace(/^Super /, '');
+  const valueOf = (type) => {
+    const extras = [a, b].filter((card) => card.values[type]).map((card) => extraOf(card, type));
+    return power[type][level] + (recipe ? recipe.bonus : 0) + Math.max(...extras);
+  };
   return {
     id: crypto.randomUUID(),
     name: recipe ? recipe.name : plainName,
     level,
-    values: Object.fromEntries(types.map((type) => [type, power[type][level] + (recipe ? recipe.bonus : 0)])),
+    values: Object.fromEntries(types.map((type) => [type, valueOf(type)])),
   };
 }
 
 // ---- Raids -----------------------------------------------------------------
+
+// Bosses get tougher with every level of the player, who keeps up by finding items again.
+const HP_PER_LEVEL = 0.25;
+const HIT_PER_LEVEL = 0.15;
+export function atLevel(boss, level) {
+  const grown = (value, rate) => Math.round(value * (1 + rate * (level - 1)));
+  const pattern = boss.pattern.map((hit) => grown(hit, HIT_PER_LEVEL));
+  return { ...boss, hp: grown(boss.hp, HP_PER_LEVEL), pattern };
+}
 
 export function eligible(deck, boss) {
   const atLeast = (level) => deck.filter((card) => card.level >= level).length;
@@ -172,7 +192,7 @@ export function pairValues(cards) {
 // The damage the boss is about to deal: 0 while it charges.
 export const nextHit = ({ boss, turn }) => boss.pattern[(turn - 1) % boss.pattern.length];
 
-function shuffle(cards, rng) {
+export function shuffle(cards, rng) {
   const out = [...cards];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

@@ -1,6 +1,6 @@
 // Header counters, the first-raid checklist, and collecting objects.
 import { levelOf } from '../game/engine.js';
-import { state, save, addCard } from '../state.js';
+import { state, save, collect } from '../state.js';
 import { $, toast } from './dom.js';
 
 // Shows the current progress and saves it.
@@ -28,10 +28,14 @@ export function refreshHud() {
   save();
 }
 
-// Turns an object found in the city or the office into a card.
+// Turns an object found in the city, the office or the Adventure street into a card.
 export function gain(item, level = 1) {
-  state.collected++;
-  addCard(item, level);
+  collect(item, level);
   refreshHud();
-  toast(`${level > 1 ? `Gold! Level ${level} ` : ''}${item} added to your collection.`);
+  const found = `${level > 1 ? `Gold! Level ${level} ` : ''}${item}`;
+  toast(
+    state.found[item] > 1
+      ? `${found} again! All your ${item} cards are 1 point stronger.`
+      : `${found} added to your collection.`,
+  );
 }
