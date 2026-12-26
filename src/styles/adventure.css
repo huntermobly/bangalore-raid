@@ -1300,6 +1300,9 @@ nav .navactive {
   }
 }
 @media (max-width: 380px) {
+  .level-stat {
+    flex-shrink: 0;
+  }
   .street-steps {
     gap: 6px;
     padding: 6px;
