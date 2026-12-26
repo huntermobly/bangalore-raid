@@ -5,7 +5,7 @@
 **The city is jammed. Take it back.**
 
 An anime-inspired card battler set on a Bengaluru city block. Walk the streets, race bot raiders
-for loot, fuse cards and raid the bosses. It runs entirely offline.
+for loot, fuse cards, and raid bosses that get tougher with every level. It runs entirely offline.
 
 <p>
   <a href="#works-offline"><img alt="Runs offline" src="https://img.shields.io/badge/RUNS-OFFLINE-7D55D8?style=for-the-badge"></a>
@@ -14,9 +14,9 @@ for loot, fuse cards and raid the bosses. It runs entirely offline.
   <img alt="Code license Apache 2.0" src="https://img.shields.io/badge/CODE-Apache%202.0-34A853?style=for-the-badge">
 </p>
 
-<img src="docs/screenshots/city.webp" alt="The city during a game: Bot 1 is raiding a boss at a junction, the other bots are after loot, and the player stands on the main road" width="100%">
+<img src="docs/screenshots/city.webp" alt="The city during a game: Bot 1 is raiding a boss at a junction, the other bots are after loot, and the player, at level 3, stands on the main road" width="100%">
 
-[Quick start](#quick-start) · [How it is built](#how-it-is-built) · [Gameplay](#gameplay) · [The city](#the-city) · [Works offline](#works-offline) · [Testing](#testing) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [How it is built](#how-it-is-built) · [Gameplay](#gameplay) · [The city](#the-city) · [Players](#players-and-progress) · [Works offline](#works-offline) · [Testing](#testing) · [Roadmap](#roadmap)
 
 </div>
 
@@ -31,8 +31,11 @@ cd bangalore-raid
 npm start
 ```
 
-Open **http://localhost:8080** and sign up with any name and a password of your choice. To use another
-port, run `PORT=8081 npm start`. The game is tested in Chromium on Linux, at desktop and phone screen sizes.
+Open **http://localhost:8080** and sign up with a username and a password of at least 8 characters. Both stay
+in your browser. A short lesson then shows you how to play.
+
+To use another port, run `PORT=8081 npm start`. The game is tested in Chromium on Linux, at desktop and phone
+screen sizes.
 
 To play without a server, run `npm run build` and double-click `dist/index.html`. Opened that way, the
 game shows pictures in place of the rotating 3D models, because browsers do not let local pages load
@@ -60,7 +63,7 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 
 ## Gameplay
 
-<img src="docs/screenshots/raid.webp" alt="A raid against The Mosquito Queen: both health bars, the boss's next move and a hand of four cards with two selected" width="100%">
+<img src="docs/screenshots/raid.webp" alt="Raju raids The Mosquito Queen at level 3: both health bars, the boss's next move and a hand of four cards with two selected" width="100%">
 
 <table>
 <tr>
@@ -74,30 +77,31 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 ```mermaid
 flowchart TD
     WALK[Walk the city] --> LOOT[Collect loot]
+    STREET[Adventure street] -- 1 object a day --> LOOT
     BOTS([Bot raiders]) -. race you .-> LOOT
     LOOT --> FUSE[Fuse cards]
     FUSE --> DECK[Build a deck of 8 cards]
     DECK --> RAID[Raid a boss]
     RAID -- reward card --> FUSE
+    RAID -- XP --> LEVEL[Level up]
+    LEVEL -- tougher bosses --> RAID
     BOTS -. race you .-> RAID
 ```
 
 1. **Walk** the city: click or tap a road, or hold an arrow key or WASD. Drag to look around, scroll or
    pinch to zoom.
 2. **Collect** everyday items by walking over them. Each becomes a card. You start with six, and a raid
-   takes eight. Finding an item again makes all its cards stronger. The three rooms of the **Office** hold
-   more items, and they refill every ten minutes.
+   takes eight. The three rooms of the **Office** hold more items, and they refill every ten minutes.
+   [Adventure](#the-adventure-street) gives you one more each day.
 3. **Fuse** two cards of the same level into a stronger one.
 4. **Build** a deck of exactly eight cards, or let the game pick your strongest ones.
 5. **Raid** a boss by stopping on its tile. Draw four cards, play two, and act before the boss does. It
    shows its next move, so you can block in time.
-6. **Win** a reward card and XP, and beat all four street bosses to unlock The Silk Board Jam.
+6. **Win** a reward card and XP. Beat all four street bosses to unlock The Silk Board Jam.
+7. **Level up** and keep collecting. Bosses get tougher with every level, and finding an item again makes all
+   its cards stronger.
 
-Every player signs up with a username. Everything they have is saved under their account in the browser's
-own database: cards, deck, XP, wins, an unfinished raid, their map and their settings. To change players,
-log out in **Settings**.
-
-A short lesson teaches the rules first, with instructions in English, Kannada or Hindi. You can skip it, and
+The lesson at the start teaches the rules, with instructions in English, Kannada or Hindi. You can skip it, and
 the **?** button plays it again.
 
 ### A raid, turn by turn
@@ -117,11 +121,24 @@ flowchart TD
 | Matching types | +2 when both cards share a type |
 | Length | A raid ends as a loss after 40 turns, and you can give up at any time |
 | Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
-| XP | A win gives as much XP as the boss had HP. Level 1 takes 100 XP, and every next level 25% more |
-| Item points | Every time you find an item again, all its cards get 1 more point of attack, shield or healing. A fused card keeps the points of its better half |
-| Harder raids | With every level you reach, bosses have 25% more HP and hit 15% harder, so keep collecting |
-| City speed | Bots and traffic start at half speed and get faster with every XP, up to full speed at 100 XP. You always walk at the same speed |
 | Losing | You keep every card and can retry |
+
+### Levels
+
+A win gives as much XP as the boss had HP. The first level takes 100 XP, and every next one 25% more. Each
+level also adds 25% of a boss's first HP and 15% of its first hits:
+
+| Your level | XP to the next level | Paper Jam | The Silk Board Jam |
+| :---: | :---: | :---: | :---: |
+| 1 | 100 | 25 HP, hits 4, 4 and 8 | 90 HP, hits 9, 9 and 22 |
+| 2 | 125 | 31 HP, hits 5, 5 and 9 | 113 HP, hits 10, 10 and 25 |
+| 3 | 156 | 38 HP, hits 5, 5 and 10 | 135 HP, hits 12, 12 and 29 |
+| 5 | 244 | 50 HP, hits 6, 6 and 13 | 180 HP, hits 14, 14 and 35 |
+| 10 | 745 | 81 HP, hits 9, 9 and 19 | 293 HP, hits 21, 21 and 52 |
+
+You always have 20 HP, so your cards have to grow instead. Every time you find an item again, in the city,
+the Office or Adventure, all its cards get 1 more point of attack, shield or healing. A fused card keeps the
+points of its better half. There is no upper limit.
 
 ### Fusion
 
@@ -133,13 +150,16 @@ Two cards of one level become a single card of the next, up to level 3:
 | 2 | 7 | 5 | 4 each, but 3 for Heal |
 | 3 | 15 | 11 | 8 each, but 6 for Heal |
 
+The extra points of items you found again come on top.
+
 If a pair has three types, you choose the two to keep. Thirteen pairs of level 1 cards are recipes that
 make a card with its own name, and most of those are one point stronger. The lesson shows you the first:
 Pen and Pencil make the Twin Quill. The others are yours to find.
 
 ### The bosses
 
-Every boss repeats four moves: two hits, a turn of charging, and one big hit.
+Every boss repeats four moves: two hits, a turn of charging, and one big hit. These are the numbers at
+level 1:
 
 <table>
 <tr>
@@ -158,8 +178,9 @@ fuse cards, need a legal deck, and fight each raid turn by turn in the same comb
 a boss's health drop on the map while a bot fights it. Bots have no levels: they always meet the bosses, and
 the items, at their first strength.
 
-At every step, each bot does the first thing on this list that fits. A step lasts a second for a new
-player and half a second from 100 XP on, so beginners get a head start.
+At every step, each bot does the first thing on this list that fits. A step lasts one second at first, and
+gets shorter with every XP you win, down to half a second at 100 XP. You always walk at the same speed, so
+beginners get a head start.
 
 1. Play one turn of the raid it is in.
 2. Rest for a moment, after loot or a raid.
@@ -176,7 +197,8 @@ Loot comes back after 20 seconds and a beaten boss after a minute, so the city n
 **Adventure** opens at The Silk Board Jam, then zooms out along a street with 30 objects between you and the
 boss. **Forward** or the up key walks on, and the objects come into focus one by one, until you stand in
 front of the boss. You can take one object a day here. Everything else you have to collect in the city.
-Every day has a new street.
+A new street comes every midnight, India time. Until then, the game remembers where you stand and what you
+took.
 
 ### Make your own city
 
@@ -207,15 +229,24 @@ Edit the file, then load it in **Settings**. This one is complete:
 `=` is road, `.` walkway, `p` park, `#` building and `~` water. See [the map guide](docs/CUSTOM_MAPS.md)
 for every field.
 
+## Players and progress
+
+<img src="docs/screenshots/login.webp" alt="The login page: sign up on the left, where the name Raju is still free, and log in on the right" width="100%">
+
+Several people can play on one computer. Each signs up with a username that nobody else there uses, and gets
+their own cards, deck, XP, wins, unfinished raid, map and settings. All of it is saved under their account in
+the browser's own database. A reload keeps you in the game, and a new visit asks you to log in. To change
+players, log out in **Settings**.
+
+The login keeps the players on one computer apart. It cannot stop somebody who opens the browser's
+developer tools, and nobody can recover a lost password.
+
 ## Works offline
 
 Everything the game needs is in this repository. It has no map service, API key, online account, tracker or
 npm dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
 training AI models or anything else. Accounts, progress and custom maps stay in your browser's database, and
 the game tells you if the browser cannot save them.
-
-The login keeps the players on one computer apart. It cannot stop somebody who opens the browser's
-developer tools, and nobody can recover a lost password.
 
 To check this, disconnect from the network, then run `npm test` and `npm start`. The tests also fail if
 an external address or a location, camera or tracking API enters the source.
