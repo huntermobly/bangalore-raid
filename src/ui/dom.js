@@ -3,6 +3,7 @@ export const $ = (selector) => document.querySelector(selector);
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 // Icons come from the SVG sprite in index.html, so they also show on systems without an emoji font.
 export const icon = (name) => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"></use></svg>`;

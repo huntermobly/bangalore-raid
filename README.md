@@ -81,7 +81,8 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 | Hand | Draw 4 cards, play 2 each turn |
 | Matching types | +2 when both cards share a type |
 | Order | Your heal and attack come first, then the boss hits for its damage minus your shield |
-| Length | A raid ends as a loss after 40 turns |
+| Length | A raid ends as a loss after 40 turns, and you can give up at any time |
+| Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
 | Losing | You keep every card and can retry |
 
 A short lesson teaches the rules on your first visit, with instructions in English, Kannada or Hindi.

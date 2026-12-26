@@ -5,24 +5,29 @@ import {
   TYPES,
   autoPick,
   bossById,
+  eligible,
   newBattle,
   nextHit,
   pairValues,
   resolve,
   rewardItem,
 } from '../game/engine.js';
-import { canRaid, isOpen } from '../game/city.js';
+import { isOpen } from '../game/city.js';
 import { state, save, currentDeck, addCard } from '../state.js';
 import { art, model } from './assets.js';
-import { cardHTML, collection } from './cards.js';
-import { $, esc, icon, toast, typeIcon } from './dom.js';
+import { cardHTML, collection, markSelected } from './cards.js';
 import { close, dialog, head, show } from './dialog.js';
+import { $, capital, icon, toast, typeIcon } from './dom.js';
 import { refreshHud } from './hud.js';
 
+const LAST_BLOW_MS = 900; // the final hit stays on screen this long before the result
+
 let battle = state.activeRaid || null; // a raid survives a page reload
-let selected = [];
-let onWin = () => {};
-export const setWinHandler = (handler) => (onWin = handler);
+let picked = [];
+
+// The city on the map. world.js fills this in, because it already depends on this module.
+let city = { winnerOf: () => null, onWin: () => {} };
+export const connectCity = (hooks) => (city = hooks);
 
 function storeRaid() {
   if (battle) state.activeRaid = battle;
@@ -31,27 +36,44 @@ function storeRaid() {
 }
 export function abandonRaid() {
   battle = null;
-  selected = [];
+  picked = [];
   storeRaid();
 }
 
-// Why the player cannot raid this boss right now, or '' when they can.
-export function raidBlocker(boss) {
-  if (canRaid({ deck: currentDeck(), defeated: state.defeated }, boss)) return '';
-  if (!isOpen(boss, state.defeated)) return 'four other boss victories';
-  if (boss.final) return '4 LVL 3 + 4 LVL 2 cards';
-  return boss.need[0] ? '4 LVL 2+ cards' : '8 cards';
+// ---- Choosing a boss -------------------------------------------------------
+
+// What keeps the player from raiding this boss now, and the screen that helps. Null if nothing does.
+function obstacle(boss, again) {
+  const winner = city.winnerOf(boss.id);
+  if (winner && !again) {
+    return { reason: `was cleared by ${winner}. It comes back within a minute.`, help: bossList };
+  }
+  if (!isOpen(boss, state.defeated)) {
+    return { reason: 'needs four other boss victories.', help: bossList };
+  }
+  if (eligible(currentDeck(), boss)) return null;
+  const [level2, level3] = boss.need;
+  let cards = '8 cards';
+  if (level2) cards = `${level2} LVL 2+ cards`;
+  if (level3) cards = `${level3} LVL 3 + ${level2 - level3} LVL 2 cards`;
+  return { reason: `needs ${cards}.`, help: collection };
 }
 
-function bossList() {
+// A finished raid stays only while its reward is waiting.
+function dropFinishedRaid() {
+  if (battle?.result && !rewardOpen()) abandonRaid();
+}
+
+export function bossList() {
+  dropFinishedRaid();
   if (battle) return battleScreen();
   const row = (boss) => {
-    const needs = raidBlocker(boss);
+    const blocked = obstacle(boss);
     return `<div class="raid-row"><div class="boss-icon">${art(boss.name)}</div>
       <div class="raid-info"><h3>${boss.name}</h3><p>${boss.desc}</p>
         <p>${boss.hp} HP · Pattern ${boss.pattern.map((hit) => hit || 'charge').join(' / ')}</p>
-        ${needs ? `<p class="gold">Needs ${needs}</p>` : ''}</div>
-      <button class="primary" data-action="fight" data-id="${boss.id}" ${needs ? 'disabled' : ''}>Raid</button></div>`;
+        ${blocked ? `<p class="gold">${capital(blocked.reason)}</p>` : ''}</div>
+      <button class="primary" data-action="fight" data-id="${boss.id}" ${blocked ? 'disabled' : ''}>Raid</button></div>`;
   };
   show(
     'bosses',
@@ -60,32 +82,35 @@ function bossList() {
   );
 }
 
-export function startFight(id) {
+// `again` lets a player retry at once, even if a bot has cleared the boss in the meantime.
+export function startFight(id, again = false) {
+  dropFinishedRaid();
   const boss = bossById(id);
-  if (!boss) return;
   if (battle) {
     if (battle.boss.id !== id) toast(`Finish your raid against ${battle.boss.name} first.`);
     return battleScreen();
   }
-  const needs = raidBlocker(boss);
-  if (needs) {
-    toast(`${boss.name} needs ${needs}.`);
-    return needs.includes('victories') ? bossList() : collection();
+  const blocked = obstacle(boss, again);
+  if (blocked) {
+    toast(`${boss.name} ${blocked.reason}`);
+    return blocked.help();
   }
   battle = newBattle(currentDeck(), boss);
-  selected = [];
+  picked = [];
   storeRaid();
   battleScreen();
 }
 
+// ---- The raid screen -------------------------------------------------------
+
 function battleFrame(boss) {
   const health = (side, eyebrow, name) => `
     <div class="health-box ${side === 'boss' ? 'bosshealth' : ''}">
-      <div class="eyebrow ${side === 'boss' ? 'gold' : ''}">${eyebrow}</div><h3>${esc(name)}</h3>
+      <div class="eyebrow ${side === 'boss' ? 'gold' : ''}">${eyebrow}</div><h3>${name}</h3>
       <div class="hp"><span>HP</span><span id="${side}HP"></span></div>
       <div class="hp-track"><i id="${side}Bar"></i></div></div>`;
   return `${head('Raid in progress')}
-    <div class="battle stable-battle">
+    <div class="stable-battle">
       <div class="battle-hud">${health('player', 'YOUR TEAM', 'Raid player')}${health('boss', 'BOSS', boss.name)}</div>
       <div class="battle-scroll" id="battleScroll">
         <div class="battle-scene">
@@ -98,184 +123,180 @@ function battleFrame(boss) {
         <div class="sectiontitle battle-choice"><h3>Choose 2 cards</h3><span class="smallpill" id="battleCount"></span></div>
         <div class="battle-hand" id="battleHand"></div>
         <div class="turnlog" id="battleLog"></div>
+        <button class="text-button" data-action="give-up">Give up this raid</button>
       </div>
       <div class="battle-action">
         <div class="battle-summary"><span id="battleTurn"></span><span id="battleSummary" aria-live="polite"></span></div>
-        <div class="battle-buttons"><button class="chip" data-action="auto-play">Pick for me</button>
-          <button class="primary" data-action="resolve" id="battlePlay" disabled>Play selected cards</button></div>
+        <div class="battle-buttons"><button class="chip" data-action="auto-play" id="battleAuto">Pick for me</button>
+          <button class="primary" data-action="resolve" id="battlePlay">Play selected cards</button></div>
       </div>
     </div>`;
 }
 
-// Updates the raid screen in place, so cards and models do not flicker between turns.
+function nextMove() {
+  if (battle.result === 'win') return ['Boss defeated!', ''];
+  if (battle.result) return ['You are out of the fight', ''];
+  const hit = nextHit(battle);
+  return hit ? [`Hit for ${hit}`, 'Block with shield cards.'] : ['Charging · no damage', 'Attack freely.'];
+}
+
+// Updates the raid in place, so the boss model and the cards do not flicker between turns.
 function battleScreen() {
-  const b = battle;
-  if (!b) return bossList();
-  if (b.result) return resultScreen();
-  if (dialog.name !== 'battle' || !$('#battleHand')) show('battle', battleFrame(b.boss));
-
-  const scroll = $('#battleScroll');
-  const top = scroll.scrollTop;
-  selected = selected.filter((id) => b.hand.some((c) => c.id === id));
-  $('#playerHP').textContent = b.hp + ' / ' + MAX_HP;
-  $('#bossHP').textContent = b.bossHP + ' / ' + b.boss.hp;
-  $('#playerBar').style.width = (b.hp / MAX_HP) * 100 + '%';
-  $('#bossBar').style.width = (b.bossHP / b.boss.hp) * 100 + '%';
-  const hit = nextHit(b);
-  $('#battleIntent').textContent = hit ? 'Hit for ' + hit : 'Charging · no damage';
-  $('#battleHint').textContent = hit ? 'Block with shield cards.' : 'Attack freely.';
-
-  const hand = $('#battleHand');
-  const dealt = b.hand.map((c) => c.id).join('|');
-  if (hand.dataset.dealt !== dealt) {
-    hand.innerHTML = b.hand.map((c) => cardHTML(c, 'play-card')).join('');
-    hand.dataset.dealt = dealt;
+  const { boss, hand, pile, log, turn, result } = battle;
+  if (dialog.name !== 'battle' || !$('#battleHand')) {
+    if (result) return resultScreen();
+    show('battle', battleFrame(boss));
   }
-  for (const el of hand.querySelectorAll('.gamecard')) {
-    const on = selected.includes(el.dataset.id);
-    el.classList.toggle('selected', on);
-    el.setAttribute('aria-pressed', String(on));
+  for (const [side, hp, max] of [
+    ['player', battle.hp, MAX_HP],
+    ['boss', battle.bossHP, boss.hp],
+  ]) {
+    $(`#${side}HP`).textContent = `${hp} / ${max}`;
+    $(`#${side}Bar`).style.width = (hp / max) * 100 + '%';
   }
+  [$('#battleIntent').textContent, $('#battleHint').textContent] = nextMove();
 
-  const values = pairValues(selected.map((id) => b.hand.find((c) => c.id === id)));
-  $('#battleCount').textContent = selected.length + ' / 2';
-  $('#battleTurn').textContent = `TURN ${b.turn} · ${b.pile.length} IN DRAW PILE`;
-  $('#battleSummary').innerHTML =
-    Object.keys(TYPES)
-      .map((t) => `<strong class="legend-${t}">${typeIcon(t)} ${values[t]}</strong>`)
-      .join(' ') + '<small>Match type +2</small>';
-  $('#battlePlay').disabled = selected.length !== 2;
-  $('#battleLog').textContent = b.log.slice(0, 3).join(' • ');
-  scroll.scrollTop = top;
+  const box = $('#battleHand');
+  const dealt = hand.map((c) => c.id).join();
+  if (box.dataset.dealt !== dealt) {
+    box.innerHTML = hand.map((c) => cardHTML(c, 'play-card')).join('');
+    box.dataset.dealt = dealt;
+  }
+  markSelected(box, picked);
+
+  const values = pairValues(picked.map((id) => hand.find((c) => c.id === id)));
+  const total = (type) => `<strong class="legend-${type}">${typeIcon(type)} ${values[type]}</strong>`;
+  $('#battleCount').textContent = `${picked.length} / 2`;
+  $('#battleTurn').textContent = `TURN ${turn} · ${pile.length} IN DRAW PILE`;
+  $('#battleSummary').innerHTML = `${Object.keys(TYPES).map(total).join(' ')}<small>Match type +2</small>`;
+  $('#battlePlay').disabled = picked.length !== 2;
+  $('#battleAuto').disabled = Boolean(result);
+  $('#battleLog').textContent = log.slice(0, 3).join(' • ');
 }
 
 function showTurnEffect() {
-  const box = $('#turnFlare');
-  const turn = battle?.lastTurn;
-  if (!box || !turn) return;
+  const { bossDamage, blocked, healed, damage } = battle.lastTurn;
   const effects = [
-    turn.bossDamage && `${typeIcon('attack')} −${turn.bossDamage}`,
-    turn.blocked && `${typeIcon('shield')} ${turn.blocked} blocked`,
-    turn.healed && `${typeIcon('heal')} +${turn.healed}`,
-    turn.damage && `−${turn.damage} HP`,
+    bossDamage && `${typeIcon('attack')} −${bossDamage}`,
+    blocked && `${typeIcon('shield')} ${blocked} blocked`,
+    healed && `${typeIcon('heal')} +${healed}`,
+    damage && `−${damage} HP`,
   ].filter(Boolean);
+  const box = $('#turnFlare');
   box.className = 'turn-flare';
   box.innerHTML = effects.map((text, i) => `<span style="--i:${i}">${text}</span>`).join('');
   requestAnimationFrame(() => box.classList.add('burst'));
 }
 
 function togglePick(id) {
-  if (!battle || battle.result || !battle.hand.some((c) => c.id === id)) return;
-  if (selected.includes(id)) selected = selected.filter((x) => x !== id);
-  else if (selected.length < 2) selected.push(id);
-  else return toast('Deselect a card first.');
+  if (battle.result) return;
+  picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(-2);
   battleScreen();
 }
 
 function pickForMe() {
-  if (!battle || battle.result) return;
-  selected = autoPick(battle);
+  picked = autoPick(battle);
   battleScreen();
 }
 
 function playTurn() {
-  if (!battle || battle.result || selected.length !== 2) return;
-  resolve(battle, selected);
-  selected = [];
-  if (battle.result === 'win' && !battle.winRecorded) {
-    battle.winRecorded = true;
+  resolve(battle, picked);
+  picked = [];
+  if (battle.result === 'win') {
     state.wins++;
     state.defeated[battle.boss.id] = true;
-    onWin(battle.boss.id);
+    city.onWin(battle.boss.id);
     refreshHud();
   }
   storeRaid();
   battleScreen();
   showTurnEffect();
+  if (!battle.result) return;
+  setTimeout(() => {
+    if (battle?.result && $('#battleHand')) resultScreen();
+  }, LAST_BLOW_MS);
 }
 
 // ---- Results and rewards ---------------------------------------------------
 
-const today = () =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+// Each boss gives one reward a day for a win, and one small card a day for a loss.
+const rewardKey = () => battle.boss.id + (battle.result === 'win' ? '' : '-loss');
+const rewardOpen = () => !battle.rewardClaimed && state.rewards[rewardKey()] !== today();
+const rewardLevel = () => (battle.result === 'win' ? battle.boss.reward : 1);
 
 function resultScreen() {
-  const b = battle;
-  const win = b.result === 'win';
-  const rewardOpen = !b.rewardClaimed && state.rewards[b.boss.id] !== today();
-  if (dialog.name !== 'battle' || !$('#battleOutcome')) {
-    const particles = Array.from(
-      { length: 24 },
-      (_, i) =>
-        `<i style="--i:${i};--x:${(i * 37) % 100}%;--delay:${(i % 7) * 0.06}s;--rot:${(i * 53) % 360}deg"></i>`,
-    ).join('');
-    show(
-      'battle',
-      head(win ? 'Raid cleared!' : 'Raid ended') +
-        `<div class="battle-outcome ${win ? 'victory' : 'defeat'}" id="battleOutcome">
-          <div class="outcome-art"><div class="outcome-rays"></div>
-            <div class="outcome-particles" aria-hidden="true">${particles}</div>
-            <div class="outcome-model">${art(win ? 'raider' : b.boss.name)}</div>
-            <div class="outcome-emblem">${icon(win ? 'trophy' : 'shield')}</div></div>
-          <div class="outcome-copy"><h2>${win ? 'VICTORY!' : 'SO CLOSE!'}</h2>
-            <p>${win ? 'You freed the streets!' : 'Regroup, upgrade your deck and try again.'}</p>
-            <div class="outcome-stats"><span><b>${b.turn}</b> Turns</span><span><b>${b.hp}/${MAX_HP}</b> Your HP</span>
-              <span><b>${b.boss.hp - b.bossHP}/${b.boss.hp}</b> Boss damage</span></div>
-            <p class="outcome-note">You keep all your cards.</p>
-            <div id="rewardArea"></div>
-            <div class="result-actions outcome-actions">
-              ${win ? '' : '<button class="chip" data-action="retry">Retry raid</button>'}
-              <button class="primary" data-action="finish">Return to world</button></div></div></div>`,
-    );
-  }
-  const choices = Object.keys(TYPES).map(
-    (t) =>
-      `<button class="chip reward-choice legend-${t}" data-action="reward" data-id="${t}">${typeIcon(t)} ${TYPES[t]}</button>`,
+  const { boss, bossHP, hp, turn } = battle;
+  const win = battle.result === 'win';
+  const particle = (_, i) =>
+    `<i style="--i:${i};--x:${(i * 37) % 100}%;--delay:${(i % 7) * 0.06}s;--rot:${(i * 53) % 360}deg"></i>`;
+  show(
+    'battle',
+    head(win ? 'Raid cleared!' : 'Raid ended') +
+      `<div class="battle-outcome ${win ? 'victory' : 'defeat'}" id="battleOutcome">
+        <div class="outcome-art"><div class="outcome-rays"></div>
+          <div class="outcome-particles" aria-hidden="true">${Array.from({ length: 24 }, particle).join('')}</div>
+          <div class="outcome-model">${art(win ? 'raider' : boss.name)}</div>
+          <div class="outcome-emblem">${icon(win ? 'trophy' : 'shield')}</div></div>
+        <div class="outcome-copy"><h2>${win ? 'VICTORY!' : 'SO CLOSE!'}</h2>
+          <p>${win ? 'You freed the streets!' : 'Regroup, upgrade your deck and try again.'}</p>
+          <div class="outcome-stats"><span><b>${turn}</b> Turns</span><span><b>${hp}/${MAX_HP}</b> Your HP</span>
+            <span><b>${boss.hp - bossHP}/${boss.hp}</b> Boss damage</span></div>
+          <p class="outcome-note">You keep all your cards.</p>
+          <div id="rewardArea"></div>
+          <div class="result-actions outcome-actions">
+            ${win ? '' : '<button class="chip" data-action="retry">Retry raid</button>'}
+            <button class="primary" data-action="finish">Return to world</button></div></div></div>`,
   );
-  $('#rewardArea').innerHTML = rewardOpen
-    ? `<p>Choose your level ${win ? b.boss.reward : 1} reward card:</p><div class="result-actions">${choices.join('')}</div>`
-    : `<p role="status">${b.rewardClaimed ? 'Reward collected!' : 'Daily reward already collected.'}</p>`;
-  for (const button of $('#battleOutcome').querySelectorAll('.outcome-actions button')) {
-    button.disabled = rewardOpen;
-  }
+  showReward();
+}
+
+function showReward() {
+  const open = rewardOpen();
+  const choice = (t) =>
+    `<button class="chip reward-choice legend-${t}" data-action="reward" data-id="${t}">${typeIcon(t)} ${TYPES[t]}</button>`;
+  $('#rewardArea').innerHTML = open
+    ? `<p>Choose your level ${rewardLevel()} reward card:</p>
+      <div class="result-actions">${Object.keys(TYPES).map(choice).join('')}</div>`
+    : `<p role="status">${battle.rewardClaimed ? 'Reward collected!' : 'Daily reward already collected.'}</p>`;
+  for (const button of document.querySelectorAll('.outcome-actions button')) button.disabled = open;
 }
 
 function claimReward(type) {
-  if (!battle?.result || !TYPES[type] || battle.rewardClaimed) return;
-  if (state.rewards[battle.boss.id] === today()) return;
-  const level = battle.result === 'win' ? battle.boss.reward : 1;
-  addCard(rewardItem(type), level);
-  state.rewards[battle.boss.id] = today();
+  addCard(rewardItem(type), rewardLevel());
+  state.rewards[rewardKey()] = today();
   battle.rewardClaimed = true;
   storeRaid();
   refreshHud();
-  resultScreen();
+  showReward();
   toast('Raid reward collected!');
 }
 
 function retry() {
-  if (!battle?.result) return;
   const { id } = battle.boss;
   abandonRaid();
+  startFight(id, true);
+}
+
+function giveUp() {
+  if (battle.result) return;
+  abandonRaid();
+  bossList();
+}
+
+function finish() {
+  abandonRaid();
   close();
-  startFight(id);
 }
 
 export const actions = {
   bosses: bossList,
-  fight: startFight,
+  fight: (id) => startFight(id),
   'play-card': togglePick,
   'auto-play': pickForMe,
   resolve: playTurn,
   reward: claimReward,
+  'give-up': giveUp,
   retry,
-  finish() {
-    abandonRaid();
-    close();
-  },
+  finish,
 };

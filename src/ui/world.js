@@ -23,7 +23,7 @@ import { close, dialog, head, show } from './dialog.js';
 import { $, icon, refill, toast, typeIcon } from './dom.js';
 import { refreshHud } from './hud.js';
 import { office } from './office.js';
-import { setWinHandler, startFight } from './raid.js';
+import { bossList, connectCity, startFight } from './raid.js';
 
 const BUILT_IN = parseMap(BANGALORE_BLOCK);
 const BEHIND_WINDOW_MS = 100; // how often the map is drawn while a window covers it
@@ -40,6 +40,7 @@ const canvas = $('#cityCanvas');
 
 const inArt = () => state.viewMode === 'art';
 const bossInCity = (id) => world.city.bosses.find((b) => b.id === id);
+const winnerName = ({ slainBy }) => (slainBy === 'You' ? 'you' : slainBy);
 
 // ---- Maps ------------------------------------------------------------------
 
@@ -88,9 +89,11 @@ const REACTIONS = {
   raid({ who, boss, won, late }) {
     if (won) log(`${who} beat ${boss}!`);
     else log(late ? `${who} was too late for ${boss}` : `${boss} beat ${who}`);
+    if (dialog.name === 'bosses') bossList();
   },
   'boss-return'({ boss }) {
     log(`${boss} is back`);
+    if (dialog.name === 'bosses') bossList();
   },
   'arrive-boss'({ bossId, boss }) {
     const { slainBy } = bossInCity(bossId);
@@ -247,12 +250,12 @@ function lootRow({ id, item }) {
 }
 
 function bossCard(boss) {
-  const def = bossById(boss.id);
+  const { name, desc, hp } = bossById(boss.id);
   const cleared = boss.slainBy !== null;
   const label = inArt() ? 'Challenge boss' : 'Walk to boss';
-  return `<div class="boss-preview"><div class="boss-icon">${art(def.name)}</div><div><h3>${def.name}</h3>
-      <p>${cleared ? `Cleared by ${boss.slainBy}. It comes back within a minute.` : def.desc}</p>
-      <div class="bossmeta"><span>${icon('heart')} ${def.hp} HP</span><span>Solo</span></div></div></div>
+  return `<div class="boss-preview"><div class="boss-icon">${art(name)}</div><div><h3>${name}</h3>
+      <p>${cleared ? `Cleared by ${winnerName(boss)}. It comes back within a minute.` : desc}</p>
+      <div class="bossmeta"><span>${icon('heart')} ${hp} HP</span><span>Solo</span></div></div></div>
     <button class="primary full" data-action="${inArt() ? 'fight' : 'walk-boss'}" data-id="${boss.id}"
       ${cleared ? 'disabled' : ''}>${label} ${icon('sword')}</button>`;
 }
@@ -352,9 +355,12 @@ export function startWorld(isPaused) {
   restart();
   setNight(Boolean(state.night));
   setView(state.viewMode);
-  setWinHandler((bossId) => {
-    markSlain(world.city, bossId, 'You');
-    refreshWorld(true);
+  connectCity({
+    winnerOf: (id) => bossInCity(id) && winnerName(bossInCity(id)),
+    onWin(id) {
+      markSlain(world.city, id, 'You');
+      refreshWorld();
+    },
   });
   bindPointer();
   const observer = new ResizeObserver(measure);
