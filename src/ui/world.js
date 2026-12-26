@@ -208,7 +208,7 @@ function bindPointer() {
 
 let shown = '';
 
-function refreshWorld(force = false) {
+function refreshWorld() {
   const { city } = world;
   const { dist } = flood(city.map, city.player.x, city.player.y);
   const steps = (p) => dist[p.y * city.map.w + p.x];
@@ -217,17 +217,15 @@ function refreshWorld(force = false) {
     (a, b) => (a.slainBy !== null) - (b.slainBy !== null) || a.returnsAt - b.returnsAt || steps(a) - steps(b),
   )[0];
   $('#spawnCount').textContent = loot.length;
+  const rows =
+    loot.slice(0, NEARBY).map(lootRow).join('') ||
+    '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>';
+  const card = bossCard(boss);
   // Rebuild the lists only when they change, so a row never vanishes under the pointer mid-click.
-  const nearest = loot.slice(0, NEARBY);
-  const key = [...nearest.map((l) => l.id), boss.id, boss.slainBy].join();
-  if (key === shown && !force) return;
-  shown = key;
-  refill(
-    $('#nearbyList'),
-    nearest.map(lootRow).join('') ||
-      '<p class="sub">Everything is taken. New loot appears within 20 seconds.</p>',
-  );
-  refill($('#nearbyBoss'), bossCard(boss));
+  if (rows + card === shown) return;
+  shown = rows + card;
+  refill($('#nearbyList'), rows);
+  refill($('#nearbyBoss'), card);
 }
 
 function lootRow({ id, item }) {
@@ -266,7 +264,7 @@ function setView(mode) {
   $('#artMode').setAttribute('aria-pressed', String(mode === 'art'));
   if (mode === 'art') openStreet();
   save();
-  refreshWorld(true);
+  refreshWorld();
 }
 
 // Keeps the map clear of the bars that float over the top and bottom of the panel.
