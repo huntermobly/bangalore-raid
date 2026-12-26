@@ -67,7 +67,7 @@ second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work
 </tr>
 </table>
 
-1. **Walk** the city: click a road, or use the arrow keys or WASD. Drag to look around, scroll or pinch to zoom.
+1. **Walk** the city: click a road, or hold an arrow key or WASD. Drag to look around, scroll or pinch to zoom.
 2. **Collect** everyday items by walking over them. Each becomes a card.
 3. **Build** a deck of exactly eight different cards.
 4. **Fuse** two cards of the same level into a stronger one, up to level 3. Some pairs are secret recipes.

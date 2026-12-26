@@ -193,7 +193,7 @@ export function findPath(city, from, to) {
 // ---- City state ------------------------------------------------------------
 
 export function createCity(map, rng = Math.random) {
-  // fromX/fromY hold the position one tick ago, so the view can draw smooth movement.
+  // fromX/fromY hold the tile a walker is coming from, so the view can draw smooth movement.
   const walker = ({ x, y }) => ({ x, y, fromX: x, fromY: y, path: [] });
   const city = {
     map,
@@ -227,8 +227,13 @@ export function createCity(map, rng = Math.random) {
   return city;
 }
 
-const lootAt = (city, p) => city.loot.find((l) => l.takenBy === null && samePlace(l, p));
 const bossAt = (city, p) => city.bosses.find((b) => samePlace(b, p));
+
+// Takes the loot a walker stands on, if there is any, and reports it.
+function pickUp(city, walker, who) {
+  const loot = city.loot.find((l) => l.takenBy === null && samePlace(l, walker));
+  return loot ? [{ type: 'loot', who, item: collectLoot(city, loot.id, who) }] : [];
+}
 
 // Takes an item off the map until it returns. Gives the item name, or null if it is gone.
 export function collectLoot(city, id, who) {
@@ -257,12 +262,11 @@ export const canRaid = (raider, boss) => isOpen(boss, raider.defeated) && eligib
 
 // ---- One step of the world -------------------------------------------------
 
-// Advances the city by one tick and returns what happened.
-// playerActive is false while a menu or raid is open, so the player stays put.
-export function tickCity(city, { playerActive = true } = {}) {
+// Moves everything except the player forward by one tick and returns what happened.
+export function tickCity(city) {
   city.tick++;
   const events = [];
-  for (const mover of [city.player, ...city.bots, ...city.vehicles]) {
+  for (const mover of [...city.bots, ...city.vehicles]) {
     mover.fromX = mover.x;
     mover.fromY = mover.y;
   }
@@ -276,7 +280,6 @@ export function tickCity(city, { playerActive = true } = {}) {
     boss.slainBy = null;
     events.push({ type: 'boss-return', bossId: boss.id });
   }
-  if (playerActive) stepPlayer(city, events);
   for (const bot of city.bots) stepBot(city, bot, events);
   for (const vehicle of city.vehicles) drive(city, vehicle);
   return events;
@@ -287,19 +290,31 @@ function moveTo(mover, { x, y }) {
   mover.y = y;
 }
 
-function stepPlayer(city, events) {
-  const { player } = city;
-  if (!player.path.length) return;
-  moveTo(player, player.path.shift());
-  const loot = lootAt(city, player);
-  if (loot) events.push({ type: 'loot', who: 'You', item: collectLoot(city, loot.id, 'You') });
+// ---- The player ------------------------------------------------------------
+
+// Ends the player's last step and starts the next one. The player walks on a clock of their own, so
+// a click or a key answers at once: call this whenever a step has had its TICK_MS, or nothing moves.
+// `heading` is the direction of a key that is held down, such as [1, 0]. It replaces the path.
+export function stepPlayer(city, heading = null) {
+  const { map, player } = city;
+  const landed = !samePlace(player, { x: player.fromX, y: player.fromY });
+  player.fromX = player.x;
+  player.fromY = player.y;
+  if (heading) {
+    const next = { x: player.x + heading[0], y: player.y + heading[1] };
+    player.path = isWalkable(map, next.x, next.y) ? [next] : [];
+  }
   // Only the end of a walk opens something, so you can pass a boss without being pulled into a raid.
-  if (!player.path.length) events.push(...arrivals(city));
+  const goesOn = player.path.length > 0;
+  let events = [];
+  if (landed) events = goesOn ? pickUp(city, player, 'You') : arrivals(city);
+  if (goesOn) moveTo(player, player.path.shift());
+  return events;
 }
 
-// What the player can open on the tile they stand on.
+// Everything on the player's tile: takes the loot, and names the boss or place that can open.
 export function arrivals(city) {
-  const events = [];
+  const events = pickUp(city, city.player, 'You');
   const boss = bossAt(city, city.player);
   if (boss) events.push({ type: 'arrive-boss', bossId: boss.id });
   const place = city.map.places.find((p) => samePlace(p, city.player));
@@ -322,12 +337,12 @@ function stepBot(city, bot, events) {
   if (!bot.path.length) chooseTarget(city, bot);
   if (bot.path.length) moveTo(bot, bot.path.shift());
 
-  const loot = lootAt(city, bot);
-  if (loot) {
-    bot.cards.push(makeCard(collectLoot(city, loot.id, bot.name)));
+  const [found] = pickUp(city, bot, bot.name);
+  if (found) {
+    events.push(found);
+    bot.cards.push(makeCard(found.item));
     upgradeDeck(bot);
     bot.restUntil = city.tick + REST_AFTER_LOOT;
-    events.push({ type: 'loot', who: bot.name, item: loot.item });
   }
   const boss = bossAt(city, bot);
   if (boss && boss.id === bot.target && boss.slainBy === null) {

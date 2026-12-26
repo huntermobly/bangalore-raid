@@ -4,7 +4,7 @@ import { BANGALORE_BLOCK } from '../src/game/maps.js';
 import { BOSSES, bossById, makeCard, starter } from '../src/game/engine.js';
 import * as City from '../src/game/city.js';
 
-const { parseMap, createCity, findPath, tickCity, markSlain, canRaid } = City;
+const { parseMap, createCity, findPath, tickCity, stepPlayer, markSlain, canRaid } = City;
 const FOUR = ['paper', 'signal', 'roast', 'mosquito'];
 
 // A seeded generator (mulberry32) makes every run identical.
@@ -15,15 +15,12 @@ const seeded = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const newCity = (seed = 1) => createCity(parseMap(BANGALORE_BLOCK), seeded(seed));
-const run = (city, ticks, options) => {
-  const events = [];
-  for (let i = 0; i < ticks; i++) events.push(...tickCity(city, options));
-  return events;
-};
+const repeat = (times, action) => Array.from({ length: times }, action).flat();
+const run = (city, ticks) => repeat(ticks, () => tickCity(city));
 // Walks the player to a target and returns everything that happened on the way.
 const walk = (city, target) => {
   city.player.path = findPath(city, city.player, target);
-  return run(city, city.player.path.length);
+  return repeat(city.player.path.length + 1, () => stepPlayer(city));
 };
 const noBots = () => createCity(parseMap({ ...BANGALORE_BLOCK, bots: [] }), seeded(1));
 
@@ -106,6 +103,15 @@ test('the player collects loot by walking over it, and it returns later', () => 
   assert.equal(mug.takenBy, null);
 });
 
+test('loot that comes back under the player can be taken on the spot', () => {
+  const city = noBots();
+  const mug = city.loot.find((l) => l.item === 'Mug');
+  walk(city, mug);
+  run(city, 40);
+  assert.deepEqual(stepPlayer(city), [], 'standing still does not collect by itself');
+  assert.deepEqual(City.arrivals(city), [{ type: 'loot', who: 'You', item: 'Mug' }]);
+});
+
 test('passing a boss is safe, stopping on it opens the raid', () => {
   const city = noBots();
   const signal = city.bosses.find((b) => b.id === 'signal');
@@ -114,11 +120,28 @@ test('passing a boss is safe, stopping on it opens the raid', () => {
   assert.deepEqual(walk(city, signal).at(-1), { type: 'arrive-boss', bossId: 'signal' });
 });
 
-test('the player waits while a menu is open and the bots carry on', () => {
+test('a held key walks past a boss, and letting go on it opens the raid', () => {
+  const right = [1, 0];
+  const signal = BANGALORE_BLOCK.bosses.find((b) => b.id === 'signal');
+  const steps = signal.x - BANGALORE_BLOCK.player.x;
+  const passing = noBots();
+  assert.deepEqual(
+    repeat(steps + 3, () => stepPlayer(passing, right)),
+    [],
+  );
+  assert.ok(passing.player.x > signal.x);
+
+  const stopping = noBots();
+  repeat(steps, () => stepPlayer(stopping, right));
+  assert.deepEqual(stepPlayer(stopping), [{ type: 'arrive-boss', bossId: 'signal' }]);
+  assert.deepEqual(stepPlayer(stopping), [], 'it opens once');
+});
+
+test('the city moves on without the player', () => {
   const city = newCity();
   city.player.path = findPath(city, city.player, { x: 10, y: 8 });
   const start = city.bots.map((b) => [b.x, b.y].join());
-  run(city, 4, { playerActive: false });
+  run(city, 4);
   assert.deepEqual([city.player.x, city.player.y], [7, 8]);
   assert.notDeepEqual(
     city.bots.map((b) => [b.x, b.y].join()),
@@ -154,7 +177,7 @@ test('bots keep raiding for an hour, with legal decks, and can beat every boss',
     const wins = new Set();
     let lastRaid = 0;
     for (let tick = 0; tick < HOUR; tick++) {
-      for (const event of tickCity(city, { playerActive: false })) {
+      for (const event of tickCity(city)) {
         if (event.type !== 'raid') continue;
         lastRaid = tick;
         if (event.won) wins.add(event.bossId);

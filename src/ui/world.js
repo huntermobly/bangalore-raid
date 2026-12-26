@@ -11,6 +11,7 @@ import {
   markSlain,
   parseMap,
   secondsUntilReturn,
+  stepPlayer,
   tickCity,
 } from '../game/city.js';
 import { BANGALORE_BLOCK } from '../game/maps.js';
@@ -25,14 +26,16 @@ import { office } from './office.js';
 import { setWinHandler, startFight } from './raid.js';
 
 const BUILT_IN = parseMap(BANGALORE_BLOCK);
+const BEHIND_WINDOW_MS = 100; // how often the map is drawn while a window covers it
 const ART_SPOTS = [
   [18, 62],
   [71, 61],
   [30, 41],
 ]; // where loot floats over the Adventure picture, in percent
 
-export const world = { map: BUILT_IN, city: createCity(BUILT_IN) };
-const view = { zoom: 1, panX: 0, panY: 0, progress: 1, night: false, insets: [0, 0] };
+export const world = { map: BUILT_IN, city: null };
+// cityStep and playerStep run from 0 to 1 while the bots and the player slide to their next tile.
+const view = { zoom: 1, panX: 0, panY: 0, cityStep: 1, playerStep: 1, night: false, insets: [0, 0] };
 const feed = [];
 const canvas = $('#cityCanvas');
 
@@ -99,15 +102,26 @@ function walkTo(target) {
   const path = findPath(city, city.player, target);
   if (!path) return toast('That spot is blocked. Walk on roads, walkways or parks.');
   city.player.path = path;
-  if (!path.length) arrivals(city).forEach(handle); // already standing there
+  if (path.length) return;
+  arrivals(city).forEach(handle); // already standing there
+  refreshWorld();
 }
 
-export function keyStep(dx, dy) {
-  if (inArt()) return;
-  const { city } = world;
-  const next = { x: city.player.x + dx, y: city.player.y + dy };
-  if (isWalkable(city.map, next.x, next.y)) city.player.path = [next];
+// Direction keys that are down, the latest last. A short tap still walks one tile.
+const held = [];
+export function press(step) {
+  if (inArt() || held.includes(step)) return;
+  held.push(step);
+  const { map, player } = world.city;
+  const next = { x: player.x + step[0], y: player.y + step[1] };
+  player.path = isWalkable(map, next.x, next.y) ? [next] : [];
   view.panX = view.panY = 0;
+}
+export function release(step) {
+  if (held.includes(step)) held.splice(held.indexOf(step), 1);
+}
+export function releaseAll() {
+  held.length = 0;
 }
 
 function clickAt(x, y) {
@@ -164,12 +178,12 @@ function bindPointer() {
       applyCamera();
     }
   });
-  const release = (e) => {
+  const lift = (e) => {
     if (!points.delete(e.pointerId)) return;
     if (e.type === 'pointerup' && !points.size && travelled <= 8) clickAt(e.clientX, e.clientY);
   };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener(
     'wheel',
     (e) => {
@@ -308,6 +322,8 @@ export const actions = {
   claim,
 };
 
+// ---- The game loop ---------------------------------------------------------
+
 export function startWorld(isPaused) {
   if (state.customMap) {
     try {
@@ -317,9 +333,9 @@ export function startWorld(isPaused) {
       toast(`Your saved map was not loaded: ${error.message}`);
     }
   }
-  setNight(Boolean(state.night));
-  setView(state.viewMode === 'art' ? 'art' : 'city');
   restart();
+  setNight(Boolean(state.night));
+  setView(state.viewMode);
   setWinHandler((bossId) => {
     markSlain(world.city, bossId, 'You');
     refreshWorld(true);
@@ -327,21 +343,46 @@ export function startWorld(isPaused) {
   bindPointer();
   measure();
   new ResizeObserver(measure).observe($('#worldPanel'));
+  runLoop(isPaused);
+}
 
-  let ticked = performance.now();
-  setInterval(() => {
-    if (document.hidden || isPaused()) return;
-    ticked = performance.now();
-    // Bots carry on while a menu or raid is open. The player waits.
-    tickCity(world.city, { playerActive: !dialog.name }).forEach(handle);
-    refreshWorld();
-  }, TICK_MS);
-
+// Everyone moves in steps of TICK_MS, and drawing slides them in between. The city keeps its own
+// time and goes on behind an open window. The player starts a step as soon as there is one to take.
+function runLoop(isPaused) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const isWalking = ({ x, y, fromX, fromY }) => x !== fromX || y !== fromY;
+  let ticked = performance.now();
+  let stepped = -TICK_MS;
+  let drawn = 0;
+  // The start of the next step. After a pause, such as a hidden tab, time starts again from now.
+  const after = (start, now) => (now - start < 2 * TICK_MS ? start + TICK_MS : now);
+
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
-    if (inArt()) return;
-    view.progress = calm.matches ? 1 : Math.max(0, Math.min(1, (now - ticked) / TICK_MS));
+    if (isPaused()) {
+      ticked = now; // the lesson covers the page, so the city waits
+      return;
+    }
+    if (now - ticked >= TICK_MS) {
+      ticked = after(ticked, now);
+      tickCity(world.city).forEach(handle);
+      refreshWorld();
+    }
+    if (!dialog.name && now - stepped >= TICK_MS) {
+      const { player } = world.city;
+      const start = isWalking(player) ? after(stepped, now) : now;
+      const events = stepPlayer(world.city, held.at(-1));
+      if (isWalking(player)) stepped = start;
+      if (events.length) {
+        events.forEach(handle);
+        refreshWorld();
+      }
+    }
+    if (inArt() || (dialog.name && now - drawn < BEHIND_WINDOW_MS)) return;
+    drawn = now;
+    const progress = (start) => (calm.matches ? 1 : Math.min(1, Math.max(0, (now - start) / TICK_MS)));
+    view.cityStep = progress(ticked);
+    view.playerStep = progress(stepped);
     drawCity(canvas, world.city, view);
   });
 }

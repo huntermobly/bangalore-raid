@@ -38,6 +38,7 @@ const NIGHT = {
 };
 
 const glowOf = (item) => TYPE_GLOW[itemByName(item).type];
+const botColour = (i) => BOT_COLOURS[i % BOT_COLOURS.length];
 // A stable pseudo-random number per tile, so every building keeps its look.
 const hash = (x, y) => (Math.imul(x + 11, 73856093) ^ Math.imul(y + 7, 19349663)) >>> 0;
 
@@ -113,7 +114,7 @@ export function layout(canvas, city, view) {
   const normal = fit >= READABLE_TILE ? fit : CLOSE_UP_TILE;
   const zoom = Math.min(LARGEST_TILE / normal, Math.max(fit / normal, view.zoom));
   const ts = Math.round(normal * zoom);
-  const focus = glide(player, view.progress);
+  const focus = glide(player, view.playerStep);
   const place = (start, size, extent, centre, pan) => {
     const slack = 140; // lets people pull map edges out from under the buttons
     const fits = extent <= size;
@@ -294,7 +295,7 @@ function stand(ctx, id, x, y, size, L, fallback = '#fff') {
   else disc(ctx, x, y, L.ts * 0.28, fallback, '#2b1d42', 1);
 }
 
-function drawThings(ctx, city, L, progress) {
+function drawThings(ctx, city, L, { cityStep, playerStep }) {
   const { ts, ox, oy } = L;
   const centre = (p) => [ox + (p.x + 0.5) * ts, oy + (p.y + 0.5) * ts];
   const text = Math.max(9, Math.min(15, Math.round(ts * 0.27)));
@@ -322,7 +323,7 @@ function drawThings(ctx, city, L, progress) {
   }
 
   for (const vehicle of city.vehicles) {
-    const [x, y] = centre(glide(vehicle, progress));
+    const [x, y] = centre(glide(vehicle, cityStep));
     stand(ctx, VEHICLE_ART[vehicle.kind], x, y, ts * (vehicle.kind === 'bus' ? 1.25 : 1), L, '#f6c945');
   }
 
@@ -353,10 +354,10 @@ function drawThings(ctx, city, L, progress) {
     } else tag(ctx, def.name.replace(/^The /, ''), x, below, text, '#4a1830', '#ffd9e2');
   }
 
-  const people = city.bots.map((bot, i) => [bot, BOT_COLOURS[i % BOT_COLOURS.length], bot.name]);
-  people.push([city.player, YOU, 'You']);
-  for (const [who, colour, name] of people) {
-    const [x, y] = centre(glide(who, progress));
+  const people = city.bots.map((bot, i) => [bot.name, botColour(i), glide(bot, cityStep)]);
+  people.push(['You', YOU, glide(city.player, playerStep)]);
+  for (const [name, colour, at] of people) {
+    const [x, y] = centre(at);
     disc(ctx, x, y + ts * 0.34, ts * 0.3, colour + 'aa', colour, Math.max(1.5, ts * 0.06));
     stand(ctx, 'raider', x, y, ts * 1.2, L, colour);
     tag(ctx, name, x, y - ts * 0.82, text, colour, '#2b1d42');
@@ -383,7 +384,7 @@ export function drawCity(canvas, city, view) {
   const image = groundImage(map, L.ts, ratio, view.night);
   if (image) ctx.drawImage(image, L.ox, L.oy - L.ts, map.w * L.ts, (map.h + 1) * L.ts);
   else drawGround(ctx, map, L, view.night);
-  drawThings(ctx, city, { ...L, ratio }, view.progress);
+  drawThings(ctx, city, { ...L, ratio }, view);
 }
 
 // Draws a whole map with coordinates and an index of everything on it, for checking and planning
@@ -398,7 +399,7 @@ export async function drawMapSheet(map, withArt = true) {
   const index = [
     ['h', 'Start points'],
     ['t', 'You', map.player, YOU],
-    ...map.bots.map((b, i) => ['t', 'Bot ' + (i + 1), b, BOT_COLOURS[i % BOT_COLOURS.length]]),
+    ...map.bots.map((b, i) => ['t', 'Bot ' + (i + 1), b, botColour(i)]),
     ['h', 'Bosses'],
     ...map.bosses.map((b) => ['t', `${bossById(b.id).name}  (${b.id})`, b, '#ff5f7a']),
     ['h', 'Loot'],
@@ -458,7 +459,7 @@ export async function drawMapSheet(map, withArt = true) {
       bosses: map.bosses.map(start),
     },
     L,
-    1,
+    { cityStep: 1, playerStep: 1 },
   );
   artOff = false;
 

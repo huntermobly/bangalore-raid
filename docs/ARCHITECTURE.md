@@ -34,9 +34,15 @@ unfinished raid can be saved and resumed.
 
 ## The city
 
-`createCity(map)` builds the state and `tickCity(city)` moves it forward by half a second. Each tick
-returns a list of events, such as `loot`, `raid-start`, `raid`, `boss-return` or `arrive-boss`. The screens react to
-those events and never change bots, loot timing or bosses themselves.
+`createCity(map)` builds the state. Two functions move it forward, and both return a list of events:
+
+- `tickCity(city)` moves bots, traffic and timers by half a second. Its events include `loot`,
+  `raid-start`, `raid` and `boss-return`.
+- `stepPlayer(city, heading)` ends the player's last step and starts the next one. The player has a clock
+  of their own, so a click or a key press answers at once. Its events include `loot`, `arrive-boss` and
+  `arrive-place`.
+
+The screens react to those events and never change bots, loot timing or bosses themselves.
 
 A bot takes one decision at a time:
 
@@ -53,9 +59,12 @@ play three one-hour games and fail if raids dry up or a boss becomes unbeatable.
 
 ## Drawing
 
-`world.js` ticks the city twice a second and draws on every animation frame, sliding everyone between
-their last two tiles. The ground is painted once per tile size and lighting, then reused. When the whole
-map does not fit, the camera follows the player.
+One loop in `world.js`, driven by `requestAnimationFrame`, ticks the city, steps the player and draws
+everyone sliding between their last two tiles. Behind an open window the map is drawn only ten times a
+second, which keeps raids smooth. During the lesson the city waits.
+
+The ground is painted once per tile size and lighting, then reused. When the whole map does not fit, the
+camera follows the player.
 
 `drawMapSheet` draws a map with coordinates for `map.png`.
 

@@ -9,7 +9,7 @@ import { actions as officeActions } from './ui/office.js';
 import { abandonRaid, actions as raidActions } from './ui/raid.js';
 import { actions as settingsActions, loadMapFile } from './ui/settings.js';
 import { initTutorial } from './ui/tutorial.js';
-import { actions as worldActions, keyStep, restart, startWorld } from './ui/world.js';
+import { actions as worldActions, press, release, releaseAll, restart, startWorld } from './ui/world.js';
 import './ui/model-renderer.js';
 
 const tutorial = initTutorial({
@@ -97,10 +97,12 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   const step = STEPS[e.key.toLowerCase()];
-  if (!step || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input, select, textarea')) return;
+  if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
   e.preventDefault();
-  keyStep(...step);
+  press(step);
 });
+document.addEventListener('keyup', (e) => release(STEPS[e.key.toLowerCase()]));
+addEventListener('blur', releaseAll);
 
 refreshHud();
 startWorld(tutorial.isOpen);
