@@ -1,4 +1,5 @@
 // Header counters, the first-raid checklist, and collecting objects.
+import { levelOf } from '../game/engine.js';
 import { state, save, addCard } from '../state.js';
 import { $, toast } from './dom.js';
 
@@ -6,6 +7,10 @@ import { $, toast } from './dom.js';
 export function refreshHud() {
   $('#cardCount').textContent = $('#navCount').textContent = state.cards.length;
   $('#winCount').textContent = state.wins;
+  const { level, xp, limit } = levelOf(state.xp);
+  $('#levelText').textContent = `Level ${level}`;
+  $('#xpText').textContent = `${xp} / ${limit} XP`;
+  $('#xpBar').style.width = (xp / limit) * 100 + '%';
   const steps = [
     [`Collect 3 objects (${Math.min(state.collected, 3)}/3)`, state.collected >= 3],
     ['Fuse two cards', state.fusions > 0],

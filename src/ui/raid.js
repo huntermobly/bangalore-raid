@@ -6,11 +6,13 @@ import {
   autoPick,
   bossById,
   eligible,
+  levelOf,
   newBattle,
   nextHit,
   pairValues,
   resolve,
   rewardItem,
+  xpFor,
 } from '../game/engine.js';
 import { isOpen } from '../game/city.js';
 import { state, save, currentDeck, addCard } from '../state.js';
@@ -75,7 +77,7 @@ export function bossList() {
     const blocked = obstacle(boss);
     return `<div class="raid-row"><div class="boss-icon">${art(boss.name)}</div>
       <div class="raid-info"><h3>${boss.name}</h3><p>${boss.desc}</p>
-        <p>${boss.hp} HP · Pattern ${boss.pattern.map((hit) => hit || 'charge').join(' / ')}</p>
+        <p>${boss.hp} HP · ${xpFor(boss)} XP · Pattern ${boss.pattern.map((hit) => hit || 'charge').join(' / ')}</p>
         ${blocked ? `<p class="gold">${capital(blocked.reason)}</p>` : ''}</div>
       <button class="primary" data-action="fight" data-id="${boss.id}" ${blocked ? 'disabled' : ''}>Raid</button></div>`;
   };
@@ -208,6 +210,7 @@ function playTurn() {
   picked = [];
   if (battle.result === 'win') {
     state.wins++;
+    state.xp += xpFor(battle.boss);
     state.defeated[battle.boss.id] = true;
     city.onWin(battle.boss.id);
     refreshHud();
@@ -232,6 +235,7 @@ const rewardLevel = () => (battle.result === 'win' ? battle.boss.reward : 1);
 function resultScreen() {
   const { boss, bossHP, hp, turn } = battle;
   const win = battle.result === 'win';
+  const stat = (value, name) => `<span><b>${value}</b> ${name}</span>`;
   const particle = (_, i) =>
     `<i style="--i:${i};--x:${(i * 37) % 100}%;--delay:${(i % 7) * 0.06}s;--rot:${(i * 53) % 360}deg"></i>`;
   show(
@@ -244,15 +248,22 @@ function resultScreen() {
           <div class="outcome-emblem">${icon(win ? 'trophy' : 'shield')}</div></div>
         <div class="outcome-copy"><h2>${win ? 'VICTORY!' : 'SO CLOSE!'}</h2>
           <p>${win ? 'You freed the streets!' : 'Regroup, upgrade your deck and try again.'}</p>
-          <div class="outcome-stats"><span><b>${turn}</b> Turns</span><span><b>${hp}/${MAX_HP}</b> Your HP</span>
-            <span><b>${boss.hp - bossHP}/${boss.hp}</b> Boss damage</span></div>
-          <p class="outcome-note">You keep all your cards.</p>
+          <div class="outcome-stats">${stat(turn, 'Turns') + stat(`${hp}/${MAX_HP}`, 'Your HP')}
+            ${stat(`${boss.hp - bossHP}/${boss.hp}`, 'Boss damage')}${win ? stat(`+${xpFor(boss)}`, 'XP') : ''}</div>
+          <p class="outcome-note">${win ? levelNews(boss) : 'You keep all your cards.'}</p>
           <div id="rewardArea"></div>
           <div class="result-actions outcome-actions">
             ${win ? '' : '<button class="chip" data-action="retry">Retry raid</button>'}
             <button class="primary" data-action="finish">Return to world</button></div></div></div>`,
   );
   showReward();
+}
+
+// What the XP of the win that has just been counted did.
+function levelNews(boss) {
+  const { level, xp, limit } = levelOf(state.xp);
+  if (level > levelOf(state.xp - xpFor(boss)).level) return `You reached level ${level}!`;
+  return `${limit - xp} XP to go until level ${level + 1}.`;
 }
 
 function showReward() {

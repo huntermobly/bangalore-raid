@@ -7,10 +7,12 @@ import {
   autoPick,
   eligible,
   fuse,
+  levelOf,
   makeCard,
   newBattle,
   resolve,
   starter,
+  xpFor,
 } from '../src/game/engine.js';
 
 const boss = BOSSES[1];
@@ -106,4 +108,27 @@ test('every item is listed once and every recipe can be made', () => {
     const [a, b] = pair.map((item) => makeCard(item));
     assert.equal(fuse(b, a).name, name);
   }
+});
+
+test('level 1 takes 100 XP, and every level after it 25% more', () => {
+  const limits = [];
+  let total = 0;
+  for (let level = 1; level <= 30; level++) {
+    const { limit } = levelOf(total);
+    assert.deepEqual(levelOf(total), { level, xp: 0, limit });
+    assert.deepEqual(levelOf(total + limit - 1), { level, xp: limit - 1, limit });
+    limits.push(limit);
+    total += limit;
+  }
+  assert.deepEqual(limits.slice(0, 5), [100, 125, 156, 195, 244]);
+});
+
+test('a harder boss gives more XP', () => {
+  assert.deepEqual(BOSSES.map((boss) => [boss.id, xpFor(boss)]).sort(), [
+    ['blackout', 90],
+    ['mosquito', 25],
+    ['paper', 25],
+    ['roast', 50],
+    ['signal', 25],
+  ]);
 });

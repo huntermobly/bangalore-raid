@@ -88,7 +88,7 @@ flowchart TD
 4. **Build** a deck of exactly eight cards, or let the game pick your strongest ones.
 5. **Raid** a boss by stopping on its tile. Draw four cards, play two, and act before the boss does. It
    shows its next move, so you can block in time.
-6. **Win** a reward card, and beat all four street bosses to unlock The Silk Board Jam.
+6. **Win** a reward card and XP, and beat all four street bosses to unlock The Silk Board Jam.
 
 Every player signs up with a username and has their own cards, wins and city. A short lesson teaches the
 rules first, with instructions in English, Kannada or Hindi. You can skip it, and the **?** button plays it
@@ -111,6 +111,7 @@ flowchart TD
 | Matching types | +2 when both cards share a type |
 | Length | A raid ends as a loss after 40 turns, and you can give up at any time |
 | Rewards | Each boss gives one strong card a day for a win and one level 1 card a day for a loss |
+| XP | A win gives as much XP as the boss had HP. Level 1 takes 100 XP, and every next level 25% more |
 | Losing | You keep every card and can retry |
 
 ### Fusion
@@ -214,8 +215,8 @@ npm test
 
 The suite takes a few seconds and covers:
 
-- **Combat:** legal decks, turn order, shields, healing, draws, every fusion recipe, and raids that nobody
-  can win.
+- **Combat:** legal decks, turn order, shields, healing, draws, every fusion recipe, XP, and raids that
+  nobody can win.
 - **City:** map checks, shortest paths, walking, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.

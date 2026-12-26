@@ -31,6 +31,7 @@ unfinished raid can be saved and resumed.
 - `resolve(battle, ids, rng)` plays two of them: heal and attack, then the boss's move minus the shield.
   A raid still open after 40 turns ends as a loss, so a deck that cannot win never locks the player in.
 - `autoPick(battle)` chooses a sensible pair. The **Pick for me** button and the bots both use it.
+- `levelOf(total)` turns a player's XP into a level. Only the total is saved.
 
 `rng` defaults to `Math.random`. Tests pass a seeded generator, which makes a whole city repeatable.
 
@@ -88,7 +89,7 @@ stop somebody who opens the developer tools. Real protection would need a server
 ## Saved state
 
 `localStorage` holds one key per player: `blr-raid-v1-` and the player's id. It keeps cards, deck, counters,
-beaten bosses, daily rewards, an unfinished raid, tutorial progress, display choices and any custom map.
+XP, beaten bosses, daily rewards, an unfinished raid, tutorial progress, display choices and any custom map.
 Positions of bots and loot are not saved: a reload starts a new round on the same map. Progress from before
 there were accounts is under `blr-raid-v1` until the first new player takes it over.
 
@@ -104,7 +105,7 @@ there were accounts is under `blr-raid-v1` until the first new player takes it o
 
 | File | Covers |
 | --- | --- |
-| `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion |
+| `raid-engine.test.mjs` | Deck rules, turn order, shields, healing, draws, fusion, XP and levels |
 | `city.test.mjs` | Map checks, paths, loot, bosses, bot rules, hour-long seeded games |
 | `accounts.test.mjs` | Unique names, password checks and hashes, separate progress for every player |
 | `offline.test.mjs` | No external addresses or tracking APIs, no dependencies, all pictures and models, documented maps, the build |

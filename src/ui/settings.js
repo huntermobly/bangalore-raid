@@ -66,7 +66,7 @@ const confirmReset = () =>
     'reset',
     head(
       'Reset progress?',
-      'This removes your collection, fusions and raid wins. Your account and custom map are kept.',
+      'This removes your collection, fusions, raid wins and XP. Your account and custom map are kept.',
     ) +
       `<button class="primary full" data-action="reset">Reset local progress</button>
       <button class="text-button" data-action="settings">Cancel</button>`,

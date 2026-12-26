@@ -86,11 +86,12 @@ test('progress from before there were accounts goes to the first new player', ()
   openProgress('raju');
   save();
   const [ownKey] = saved.keys();
-  saved.set('blr-raid-v1', JSON.stringify({ ...state, wins: 7 }));
+  const { xp, ...early } = state; // XP came later than the first saves
+  saved.set('blr-raid-v1', JSON.stringify({ ...early, wins: 7 }));
   openProgress('raju');
   assert.equal(state.wins, 0, 'a player with progress keeps their own');
   openProgress('priya');
-  assert.equal(state.wins, 7);
+  assert.deepEqual([state.wins, state.xp], [7, 0]);
   openProgress('asha');
   assert.equal(state.wins, 0, 'nobody else gets it again');
   assert.ok(saved.has(ownKey) && !saved.has('blr-raid-v1'));

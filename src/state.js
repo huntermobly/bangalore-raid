@@ -12,6 +12,7 @@ function freshState() {
     collected: 0,
     fusions: 0,
     wins: 0,
+    xp: 0,
     defeated: {},
     rewards: {},
     rooms: {},

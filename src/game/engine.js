@@ -251,3 +251,22 @@ export function autoPick(battle) {
   const best = pairs.reduce((top, pair) => (score(pair) > score(top) ? pair : top));
   return best.map((card) => card.id);
 }
+
+// ---- XP and levels ---------------------------------------------------------
+
+// A won raid gives as much XP as the boss had HP.
+export const xpFor = (boss) => boss.hp;
+
+// Level 1 takes 100 XP, and every level after it 25% more than the one before.
+const limitOf = (level) => Math.round(100 * 1.25 ** (level - 1));
+
+// Turns a player's total XP into their level, the XP they have in it, and the XP it takes.
+export function levelOf(total) {
+  let level = 1;
+  let xp = total;
+  while (xp >= limitOf(level)) {
+    xp -= limitOf(level);
+    level++;
+  }
+  return { level, xp, limit: limitOf(level) };
+}
