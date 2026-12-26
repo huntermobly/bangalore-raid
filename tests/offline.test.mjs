@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,13 +46,20 @@ test('every map in the documentation loads', () => {
   }
 });
 
-test('the build is one valid script with no module syntax', () => {
+test('the build is one valid script, and never clears a folder with other files', () => {
   const out = mkdtempSync(join(tmpdir(), 'bangalore-raid-'));
+  const build = () => execFileSync(process.execPath, [join(root, 'scripts/build.mjs'), out], { stdio: 'pipe' });
   try {
-    execFileSync(process.execPath, [join(root, 'scripts/build.mjs'), out]);
+    writeFileSync(join(out, 'my-notes.txt'), 'keep me');
+    assert.throws(build, /already holds other files/);
+    rmSync(join(out, 'my-notes.txt'));
+    build();
     execFileSync(process.execPath, ['--check', join(out, 'app.js')]);
     assert.doesNotMatch(readFileSync(join(out, 'app.js'), 'utf8'), /^\s*(import|export)\b/m);
     assert.match(readFileSync(join(out, 'index.html'), 'utf8'), /<script src="app\.js"><\/script>/);
+    writeFileSync(join(out, 'my-notes.txt'), 'keep me');
+    build();
+    assert.ok(existsSync(join(out, 'my-notes.txt')), 'building again replaces only the game');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
