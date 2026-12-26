@@ -17,17 +17,21 @@ import { state, save, currentDeck, addCard } from '../state.js';
 import { art, model } from './assets.js';
 import { cardHTML, collection, markSelected } from './cards.js';
 import { close, dialog, head, show } from './dialog.js';
-import { $, capital, icon, toast, typeIcon } from './dom.js';
+import { $, capital, esc, icon, toast, typeIcon } from './dom.js';
 import { refreshHud } from './hud.js';
+import { login } from './login.js';
 
 const LAST_BLOW_MS = 900; // the final hit stays on screen this long before the result
 
-let battle = state.activeRaid || null; // a raid survives a page reload
+let battle = null;
 let picked = [];
 
-// The city on the map. world.js fills this in, because it already depends on this module.
-let city = { winnerOf: () => null, onWin: () => {} };
-export const connectCity = (hooks) => (city = hooks);
+// The city on the map. world.js connects it at the start, because it already depends on this module.
+let city = null;
+export function connectCity(hooks) {
+  city = hooks;
+  battle = state.activeRaid || null; // a raid survives a page reload
+}
 
 function storeRaid() {
   if (battle) state.activeRaid = battle;
@@ -111,7 +115,7 @@ function battleFrame(boss) {
       <div class="hp-track"><i id="${side}Bar"></i></div></div>`;
   return `${head('Raid in progress')}
     <div class="stable-battle">
-      <div class="battle-hud">${health('player', 'YOUR TEAM', 'Raid player')}${health('boss', 'BOSS', boss.name)}</div>
+      <div class="battle-hud">${health('player', 'YOUR TEAM', esc(login.name))}${health('boss', 'BOSS', boss.name)}</div>
       <div class="battle-scroll" id="battleScroll">
         <div class="battle-scene">
           <div class="fighter-player"><span>${art('raider')}</span></div>

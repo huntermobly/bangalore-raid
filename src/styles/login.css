@@ -1,0 +1,145 @@
+/* The login page: both forms side by side over the picture of the city. */
+.login[hidden] {
+  display: none;
+}
+.login {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 18px;
+  padding: 18px;
+  overflow: auto;
+  color: #fff;
+  background:
+    linear-gradient(#1d163dc4, #1d163d8c),
+    #392858 url('../art/city-day.webp') center/cover;
+}
+.login .brand {
+  font-size: 32px;
+}
+.login .brandmark {
+  display: grid;
+}
+.login-forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  width: min(860px, 100%);
+}
+.login-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 24px;
+  background: #fcf5ff;
+  color: #352449;
+  border: 3px solid #664b8b;
+  border-radius: 22px;
+  box-shadow: 0 7px 0 #36214e;
+}
+.login-card h2 {
+  font-size: 26px;
+  letter-spacing: -0.5px;
+  color: #382454;
+}
+.login-card .sub {
+  margin: 4px 0 6px;
+}
+.login-card .primary {
+  margin-top: auto;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 76px;
+}
+.password-field input::-ms-reveal {
+  display: none; /* Edge would add a second button for the same thing */
+}
+.password-field .chip {
+  position: absolute;
+  inset: 6px 6px 6px auto;
+  padding: 0 11px;
+  font-size: 13px;
+}
+.login-card [aria-invalid='true'] {
+  border-color: var(--attack);
+}
+/* Always one line high, so the forms do not jump when a message appears. */
+.login-note {
+  min-height: 19px;
+  margin: 5px 0 6px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+.login-note[data-mood='good'] {
+  color: var(--heal);
+  font-weight: 700;
+}
+.login-note[data-mood='bad'] {
+  color: var(--attack);
+  font-weight: 700;
+}
+.login-foot {
+  max-width: 860px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+/* Upright phones are too narrow for two columns, so the forms go below each other. */
+@media (max-width: 560px) {
+  .login {
+    gap: 12px;
+    padding: 12px;
+  }
+  .login .brand {
+    font-size: 24px;
+  }
+  .login-forms {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .login-card {
+    padding: 14px 16px 16px;
+  }
+}
+/* A phone held sideways: both forms fit without scrolling. */
+@media (max-height: 480px) {
+  .login {
+    gap: 8px;
+    padding: 8px 12px 12px;
+  }
+  .login .brand {
+    font-size: 20px;
+  }
+  .login .brandmark {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .login-card {
+    padding: 8px 18px 12px;
+  }
+  .login-card h2 {
+    font-size: 20px;
+  }
+  .login-card .sub {
+    display: none;
+  }
+  .login-card label {
+    margin: 4px 0 3px;
+  }
+  .login-card input {
+    padding: 7px 10px;
+  }
+  .password-field .chip {
+    inset: 4px 4px 4px auto;
+  }
+  .login-note {
+    margin: 2px 0;
+  }
+}

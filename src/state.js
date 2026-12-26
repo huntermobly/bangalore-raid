@@ -1,7 +1,8 @@
-// The player's saved progress. It lives only in this browser's local storage.
+// The saved progress of the player who is logged in. It lives only in this browser's local storage.
 import { DECK_SIZE, TYPES, makeCard, starter, typesOf } from './game/engine.js';
 
-const STORAGE_KEY = 'blr-raid-v1';
+const EARLY_KEY = 'blr-raid-v1'; // where progress was kept before there were accounts
+let storageKey = '';
 
 function freshState() {
   const cards = starter();
@@ -29,11 +30,22 @@ const renewed = ({ id, name, level, values }) => ({
   values,
 });
 
-function loadState() {
-  let saved = null;
+function readSaved() {
   try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  } catch {}
+    const early = localStorage.getItem(EARLY_KEY);
+    // The first player without progress of their own takes over the early one.
+    if (early && !localStorage.getItem(storageKey)) {
+      localStorage.setItem(storageKey, early);
+      localStorage.removeItem(EARLY_KEY);
+    }
+    return JSON.parse(localStorage.getItem(storageKey));
+  } catch {
+    return null;
+  }
+}
+
+function loadState() {
+  const saved = readSaved();
   if (!saved || !Array.isArray(saved.cards)) return freshState();
   const owned = new Set(saved.cards.map((c) => c.id));
   const deck = Array.isArray(saved.deck) ? saved.deck : saved.cards.map((c) => c.id);
@@ -51,14 +63,24 @@ function loadState() {
   return loaded;
 }
 
-export const state = loadState();
+export const state = {};
+function replaceState(next) {
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, next);
+}
+
+// Every player has their own progress. It is loaded once, right after they log in.
+export function openProgress(playerId) {
+  storageKey = `${EARLY_KEY}-${playerId}`;
+  replaceState(loadState());
+}
 
 let onSaveFailed = () => {};
 export const setSaveWarning = (handler) => (onSaveFailed = handler);
 
 export function save() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(storageKey, JSON.stringify(state));
   } catch {
     onSaveFailed();
   }
@@ -72,7 +94,7 @@ export function followOtherTabs() {
     if (outdated && !document.hidden) location.reload();
   };
   addEventListener('storage', (e) => {
-    outdated ||= e.key === STORAGE_KEY;
+    outdated ||= e.key === storageKey;
     catchUp();
   });
   document.addEventListener('visibilitychange', catchUp);
@@ -81,8 +103,7 @@ export function followOtherTabs() {
 // Clears progress but keeps the player's map and display choices.
 export function resetProgress() {
   const { customMap, night, viewMode } = state;
-  for (const key of Object.keys(state)) delete state[key];
-  Object.assign(state, freshState(), { customMap, night, viewMode });
+  replaceState({ ...freshState(), customMap, night, viewMode });
   save();
 }
 

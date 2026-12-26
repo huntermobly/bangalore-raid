@@ -1,9 +1,10 @@
 // Entry point: connects the page's buttons, keys and saved progress to the screens and the city.
-import { state, followOtherTabs, resetProgress, setSaveWarning } from './state.js';
+import { state, followOtherTabs, openProgress, resetProgress, setSaveWarning } from './state.js';
 import { actions as cardActions, clearFusion } from './ui/cards.js';
 import { close, dialog } from './ui/dialog.js';
 import { $ } from './ui/dom.js';
 import { refreshHud } from './ui/hud.js';
+import { actions as loginActions, login, startLogin } from './ui/login.js';
 import { actions as officeActions } from './ui/office.js';
 import { abandonRaid, actions as raidActions } from './ui/raid.js';
 import { actions as settingsActions, loadMapFile } from './ui/settings.js';
@@ -15,6 +16,7 @@ import './ui/model-renderer.js';
 const actions = {
   ...cardActions,
   ...lessonActions,
+  ...loginActions,
   ...officeActions,
   ...raidActions,
   ...settingsActions,
@@ -56,7 +58,7 @@ const STEPS = {
   d: [1, 0],
 };
 document.addEventListener('keydown', (e) => {
-  if (lesson.open) return;
+  if (login.open || lesson.open) return;
   if (dialog.name) {
     if (e.key === 'Escape') close();
     return;
@@ -72,7 +74,10 @@ addEventListener('blur', releaseAll);
 setSaveWarning(() => {
   $('#saveNote').textContent = 'Progress is not being saved: this browser’s storage is full or blocked.';
 });
-followOtherTabs();
-refreshHud();
-startWorld();
-if (!state.tutorialDone || state.tutorial) startLesson();
+startLogin((playerId) => {
+  openProgress(playerId);
+  followOtherTabs();
+  refreshHud();
+  startWorld();
+  if (!state.tutorialDone || state.tutorial) startLesson();
+});

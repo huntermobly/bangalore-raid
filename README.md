@@ -31,8 +31,8 @@ cd bangalore-raid
 npm start
 ```
 
-Open **http://localhost:8080**, or use another port with `PORT=8081 npm start`. The game is tested in
-Chromium on Linux, at desktop and phone screen sizes.
+Open **http://localhost:8080** and sign up with any name and a password of your choice. To use another
+port, run `PORT=8081 npm start`. The game is tested in Chromium on Linux, at desktop and phone screen sizes.
 
 To play without a server, run `npm run build` and double-click `dist/index.html`. Opened that way, the
 game shows pictures in place of the rotating 3D models, because browsers do not let local pages load
@@ -49,8 +49,9 @@ The game is plain JavaScript, with no framework, game engine or 3D library. Thes
 | [Combat engine](src/game/engine.js) | Holds 21 items, 13 fusion recipes, five bosses and the turn rules. A raid is plain data, so an unfinished one survives a page reload |
 | [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
 | [3D model viewer](src/ui/model-renderer.js) | Reads glTF files and draws them with its own WebGL2 shaders, matrix maths and animation |
+| [Player accounts](src/accounts.js) | Keep every username unique and every password as a salted hash, in a database inside the browser |
 | [Map checker](src/game/city.js) | Refuses a custom map with mistakes or unreachable loot and bosses, and says what to fix |
-| [Build](scripts/build.mjs) | Joins 17 modules into one script, so the game also opens with a double-click |
+| [Build](scripts/build.mjs) | Joins 19 modules into one script, so the game also opens with a double-click |
 
 The rules in `src/game/` never touch the browser, so a test can play an hour of the game in under a
 second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work together.
@@ -89,8 +90,9 @@ flowchart TD
    shows its next move, so you can block in time.
 6. **Win** a reward card, and beat all four street bosses to unlock The Silk Board Jam.
 
-A short lesson teaches the rules on your first visit, with instructions in English, Kannada or Hindi. You
-can skip it, and the **?** button plays it again.
+Every player signs up with a username and has their own cards, wins and city. A short lesson teaches the
+rules first, with instructions in English, Kannada or Hindi. You can skip it, and the **?** button plays it
+again. To change players, log out in **Settings**.
 
 ### A raid, turn by turn
 
@@ -193,10 +195,13 @@ for every field.
 
 ## Works offline
 
-Everything the game needs is in this repository. It has no map service, API key, account, tracker or npm
-dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
-training AI models or anything else. Progress and custom maps stay in your browser's local storage, and the
-game tells you if the browser cannot save them.
+Everything the game needs is in this repository. It has no map service, API key, online account, tracker or
+npm dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
+training AI models or anything else. Accounts, progress and custom maps stay in your browser, and the game
+tells you if the browser cannot save them.
+
+The login keeps the players on one computer apart. It cannot stop somebody who opens the browser's
+developer tools, and nobody can recover a lost password.
 
 To check this, disconnect from the network, then run `npm test` and `npm start`. The tests also fail if
 an external address or a location, camera or tracking API enters the source.
@@ -214,6 +219,7 @@ The suite takes a few seconds and covers:
 - **City:** map checks, shortest paths, walking, loot, boss timers and who may raid which boss.
 - **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
   and beat every boss. The same seed must give the same game, move for move.
+- **Accounts:** unique usernames, password checks and hashes, and separate progress for every player.
 - **Offline rules:** no outside addresses, no dependencies, a picture for every card and boss, working
   sample maps and a valid build.
 

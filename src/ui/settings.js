@@ -1,16 +1,20 @@
-// Settings: loading, saving and drawing the city map, and resetting progress.
+// Settings: logging out, loading, saving and drawing the city map, and resetting progress.
 import { mapToJSON } from '../game/city.js';
 import { state } from '../state.js';
 import { drawMapSheet } from './city-view.js';
 import { head, show } from './dialog.js';
 import { esc, toast } from './dom.js';
+import { login } from './login.js';
 import { useMap, world } from './world.js';
 
 function settings() {
   show(
     'settings',
     head('Settings', 'Make the world yours.') +
-      `<div class="callout">Everything runs in this browser. The game needs no internet, account or key.</div>
+      `<div class="callout">Everything runs in this browser. The game needs no internet or key, and your account stays here.</div>
+      <h3>Player</h3>
+      <div class="map-files"><p>Logged in as <b>${esc(login.name)}</b></p>
+        <button class="chip" data-action="log-out">Log out</button></div>
       <h3>City map</h3>
       <p class="sub">Playing on <b>${esc(world.map.name)}</b> (${state.customMap ? 'your map' : 'built in'}).
         To make your own, download the map, edit the file, then load it here. The picture shows the column and row of every tile.</p>
@@ -62,7 +66,7 @@ const confirmReset = () =>
     'reset',
     head(
       'Reset progress?',
-      'This removes your collection, fusions and raid wins on this device. Your custom map is kept.',
+      'This removes your collection, fusions and raid wins. Your account and custom map are kept.',
     ) +
       `<button class="primary full" data-action="reset">Reset local progress</button>
       <button class="text-button" data-action="settings">Cancel</button>`,
