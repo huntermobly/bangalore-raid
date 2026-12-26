@@ -4,24 +4,26 @@
 
 **The city is jammed. Take it back.**
 
-An anime-inspired city card-battler. Walk a small Bengaluru block, race rule-following
-bots for loot, fuse cards and raid the bosses. It runs entirely offline.
+An anime-inspired card battler set on a Bengaluru city block. Walk the streets, race bot raiders
+for loot, fuse cards and raid the bosses. It runs entirely offline.
 
 <p>
-  <a href="#quick-start"><img alt="Play locally" src="https://img.shields.io/badge/PLAY-LOCAL-7D55D8?style=for-the-badge"></a>
+  <a href="#works-offline"><img alt="Runs offline" src="https://img.shields.io/badge/RUNS-OFFLINE-7D55D8?style=for-the-badge"></a>
   <img alt="Vanilla JavaScript" src="https://img.shields.io/badge/JAVASCRIPT-ES%20MODULES-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black">
+  <img alt="No npm dependencies" src="https://img.shields.io/badge/NPM%20DEPENDENCIES-0-2F80ED?style=for-the-badge">
   <img alt="Code license Apache 2.0" src="https://img.shields.io/badge/CODE-Apache%202.0-34A853?style=for-the-badge">
 </p>
 
-<img src="docs/map.png" alt="The built-in city map with roads, parks, buildings, loot, five bosses, three bots and the player" width="100%">
+<img src="docs/screenshots/city.webp" alt="The city during a game: Bot 1 is raiding a boss at a junction, the other bots are after loot, and the player stands on the main road" width="100%">
 
-[Quick start](#quick-start) · [Gameplay](#gameplay) · [The city](#the-city) · [Your own maps](docs/CUSTOM_MAPS.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](#contributing)
+[Quick start](#quick-start) · [How it is built](#how-it-is-built) · [Gameplay](#gameplay) · [The city](#the-city) · [Works offline](#works-offline) · [Testing](#testing) · [Roadmap](#roadmap)
 
 </div>
 
 ## Quick start
 
-You need Node.js 22 or later. There is nothing to install.
+You need Node.js 22 or later. There is nothing to install, and once you have the code you need no
+internet connection.
 
 ```bash
 git clone https://github.com/huntermobly/bangalore-raid.git
@@ -29,13 +31,32 @@ cd bangalore-raid
 npm start
 ```
 
-Open **http://localhost:8080**.
+Open **http://localhost:8080**. The game is tested on Linux with Chromium.
 
 To play without a server, run `npm run build` and double-click `dist/index.html`. Opened that way, the
 game shows pictures in place of the rotating 3D models, because browsers do not let local pages load
 model files.
 
+## How it is built
+
+The game is plain JavaScript, with no framework, game engine or 3D library. These are its main parts:
+
+| Part | What it does |
+| --- | --- |
+| [City simulation](src/game/city.js) | Moves walkers, loot, boss timers and traffic forward in half-second steps. With a fixed seed, a whole game replays move for move |
+| [Bot raiders](src/game/city.js) | Pick a target no other bot is after, take the shortest path, fuse spare cards, and fight turn by turn in the same combat engine as you |
+| [Combat engine](src/game/engine.js) | Holds the cards, fusion recipes, five bosses and turn rules. A raid is plain data, so an unfinished one survives a page reload |
+| [City view](src/ui/city-view.js) | Draws the map on a canvas, with zoom, touch control, day and night, and a camera that follows you |
+| [3D model viewer](src/ui/model-renderer.js) | Reads glTF files and draws them with its own WebGL2 shaders, matrix maths and animation |
+| [Map checker](src/game/city.js) | Refuses a custom map with mistakes or unreachable loot and bosses, and says what to fix |
+| [Build](scripts/build.mjs) | Joins 17 modules into one script, so the game also opens with a double-click |
+
+The rules in `src/game/` never touch the browser, so a test can play an hour of the game in under a
+second. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work together.
+
 ## Gameplay
+
+<img src="docs/screenshots/raid.webp" alt="A raid against The Mosquito Queen: both health bars, the boss's next move and a hand of four cards with two selected" width="100%">
 
 <table>
 <tr>
@@ -61,6 +82,8 @@ model files.
 | Matching types | +2 when both cards share a type |
 | Order | Your heal and attack come first, then the boss hits for its damage minus your shield |
 | Losing | You keep every card and can retry |
+
+A short lesson teaches the rules on your first visit, with instructions in English, Kannada or Hindi.
 
 ### The bosses
 
@@ -91,8 +114,11 @@ boss without walking.
 ### Make your own city
 
 A city is a small text map. In **Settings** you can download the current one as `map.json`, or as a
-`map.png` like the one above with the column and row of every tile. Edit the file, then load it. This
-one is complete:
+`map.png` with the column and row of every tile, like this one:
+
+<img src="docs/map.png" alt="The built-in city map with roads, parks, buildings, loot, five bosses, three bots and the player" width="100%">
+
+Edit the file, then load it in **Settings**. This one is complete:
 
 ```json
 {
@@ -117,28 +143,11 @@ for every field.
 ## Works offline
 
 Everything the game needs is in this repository. It has no map service, API key, account, tracker or npm
-dependency, and it sends nothing anywhere. Progress and custom maps stay in your browser's local storage.
-Automated tests fail if an external address or a location, camera or tracking API enters the source.
+dependency, and it sends nothing anywhere. It collects no data about players, whether for analytics,
+training AI models or anything else. Progress and custom maps stay in your browser's local storage.
 
-## Project structure
-
-```text
-src/
-  index.html          Page shell and icons
-  app.js              Entry point: connects the screens to the page
-  state.js            Saved progress
-  game/               Rules with no browser code, tested in Node
-    engine.js           Cards, fusion, bosses and combat
-    city.js             Map checks, pathfinding, bots, loot and boss timing, traffic
-    maps.js             The built-in city
-  ui/                 One module per screen, the canvas city view and the WebGL2 model renderer
-  styles/  art/  assets/
-scripts/              Local server and the single-file build
-tests/                Combat, city and offline tests
-docs/                 Architecture and map guide
-```
-
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts work together.
+To check this, disconnect from the network, then run `npm test` and `npm start`. The tests also fail if
+an external address or a location, camera or tracking API enters the source.
 
 ## Testing
 
@@ -146,17 +155,38 @@ docs/                 Architecture and map guide
 npm test
 ```
 
-The tests cover the combat rules, map checks, pathfinding, and an hour of simulated play from several
-fixed seeds, in which the bots must keep raiding with legal decks and beat every boss. They also check
-the offline rules, the maps in the documentation and the build.
+The suite takes a few seconds and covers:
+
+- **Combat:** legal decks, turn order, shields, healing, draws and fusion.
+- **City:** map checks, shortest paths, loot, boss timers and who may raid which boss.
+- **Whole games:** the bots play three simulated hours. They must use legal decks, keep raiding to the end
+  and beat every boss. The same seed must give the same game, move for move.
+- **Offline rules:** no outside addresses, no dependencies, working sample maps and a valid build.
 
 ## Roadmap
 
-- Connect a backend for accounts, inventories and cooperative raids.
-- Add more districts and an in-game map editor.
-- Add more cards, secret recipes, boss patterns and accessibility improvements.
-- Validate and optimize the 3D models for mobile GPUs.
-- Add automated browser tests, including less common victory and defeat states.
+There are two big steps ahead, each with a clear finish line.
+
+### Co-op raids
+
+Today one person plays against bots, and the browser owns the whole game. For co-op, a server on the
+local network would own the city, the loot, each player's cards and every battle, so that several
+players can fight one boss together.
+
+**Done when** two browsers can win a raid together, a player who drops out can return mid-raid with the
+same cards and health, and 1,000 simulated raids with random delays and disconnects all end with every
+player seeing the same result.
+
+### In-game map editor
+
+Today a custom city is a text file. The editor would let you draw streets, place loot, bosses and bots,
+and try the city out without leaving the game.
+
+**Done when** a full-size 60 × 40 city can be built without touching a file, every change can be undone,
+and the game never refuses a map that the editor saved.
+
+Smaller steps: more districts, cards, secret recipes and boss patterns, better accessibility, automated
+browser tests, and 3D models tuned for phones.
 
 ## Contributing
 
