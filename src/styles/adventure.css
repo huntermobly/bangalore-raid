@@ -359,7 +359,7 @@ header {
   font-weight: 850;
   box-shadow: 0 3px #382951;
 }
-.demo-credit {
+.city-feed {
   background: #332750d9;
   border-radius: 8px;
   padding: 4px 8px;
@@ -1545,7 +1545,7 @@ nav b {
     font-size: 12px;
     padding: 8px;
   }
-  .demo-credit {
+  .city-feed {
     left: 8px;
     font-size: 10px;
   }

@@ -36,10 +36,10 @@ const ART_SPOTS = [
 export const world = { map: BUILT_IN, city: null };
 // cityStep and playerStep run from 0 to 1 while the bots and the player slide to their next tile.
 const view = { zoom: 1, panX: 0, panY: 0, cityStep: 1, playerStep: 1, night: false, insets: [0, 0] };
-const feed = [];
 const canvas = $('#cityCanvas');
 
 const inArt = () => state.viewMode === 'art';
+const bossInCity = (id) => world.city.bosses.find((b) => b.id === id);
 
 // ---- Maps ------------------------------------------------------------------
 
@@ -55,19 +55,21 @@ export function useMap(json) {
 export function restart() {
   world.city = createCity(world.map);
   feed.length = 0;
-  $('#demoCredit').textContent = 'Click a road to walk · drag to look around · bots race you';
+  $('#cityFeed').textContent = 'Click a road to walk · drag to look around · bots race you';
   $('#mapName').textContent = world.map.name;
-  $('#mapStatus').textContent = ` · ${world.city.bots.length} bot raiders`;
+  const bots = world.city.bots.length;
+  $('#mapStatus').textContent = ` · ${bots} bot raider${bots === 1 ? '' : 's'}`;
   Object.assign(view, { zoom: 1, panX: 0, panY: 0 });
   refreshWorld(true);
 }
 
 // ---- What happens in the city ----------------------------------------------
 
+const feed = [];
 function log(text) {
   feed.unshift(text);
   feed.splice(3);
-  $('#demoCredit').textContent = feed.join('  •  ');
+  $('#cityFeed').textContent = feed.join('  •  ');
 }
 
 function gain(item) {
@@ -77,22 +79,32 @@ function gain(item) {
   toast(`${item} collected! Added to your collection.`);
 }
 
-function handle(event) {
-  const boss = event.bossId && bossById(event.bossId).name;
-  if (event.type === 'loot') {
-    if (event.who === 'You') gain(event.item);
-    else log(`${event.who} took ${event.item}`);
-  } else if (event.type === 'raid-start') log(`${event.who} raids ${boss}`);
-  else if (event.type === 'raid') log(event.won ? `${event.who} beat ${boss}!` : `${boss} beat ${event.who}`);
-  else if (event.type === 'boss-return') log(`${boss} is back`);
-  else if (event.type === 'arrive-boss') challenge(event.bossId);
-  else if (event.type === 'arrive-place' && event.kind === 'office') office();
-}
-
-function challenge(id) {
-  const boss = world.city.bosses.find((b) => b.id === id);
-  if (boss.slainBy === null) return startFight(id);
-  toast(`${bossById(id).name} is cleared. Back in ${secondsUntilReturn(world.city, boss)} seconds.`);
+const REACTIONS = {
+  loot({ who, item }) {
+    if (who === 'You') gain(item);
+    else log(`${who} took ${item}`);
+  },
+  'raid-start': ({ who, boss }) => log(`${who} raids ${boss}`),
+  raid({ who, boss, won, late }) {
+    if (won) log(`${who} beat ${boss}!`);
+    else log(late ? `${who} was too late for ${boss}` : `${boss} beat ${who}`);
+  },
+  'boss-return'({ boss }) {
+    log(`${boss} is back`);
+  },
+  'arrive-boss'({ bossId, boss }) {
+    const { slainBy } = bossInCity(bossId);
+    if (slainBy === null) return startFight(bossId);
+    toast(`${boss} is cleared. Back in ${secondsUntilReturn(world.city, bossInCity(bossId))} seconds.`);
+  },
+  'arrive-place'({ kind }) {
+    if (kind === 'office') office();
+  },
+};
+function react(events) {
+  for (const event of events) {
+    REACTIONS[event.type]?.({ ...event, boss: event.bossId && bossById(event.bossId).name });
+  }
 }
 
 // ---- Walking ---------------------------------------------------------------
@@ -103,7 +115,7 @@ function walkTo(target) {
   if (!path) return toast('That spot is blocked. Walk on roads, walkways or parks.');
   city.player.path = path;
   if (path.length) return;
-  arrivals(city).forEach(handle); // already standing there
+  react(arrivals(city)); // already standing there
   refreshWorld();
 }
 
@@ -317,7 +329,7 @@ export const actions = {
   'zoom-out': () => zoomBy(0.8),
   recenter: () => Object.assign(view, { zoom: 1, panX: 0, panY: 0 }),
   'walk-loot': (id) => walkTo(world.city.loot.find((l) => l.id === id)),
-  'walk-boss': (id) => walkTo(world.city.bosses.find((b) => b.id === id)),
+  'walk-boss': (id) => walkTo(bossInCity(id)),
   object: objectFound,
   claim,
 };
@@ -365,7 +377,7 @@ function runLoop(isPaused) {
     }
     if (now - ticked >= TICK_MS) {
       ticked = after(ticked, now);
-      tickCity(world.city).forEach(handle);
+      react(tickCity(world.city));
       refreshWorld();
     }
     if (!dialog.name && now - stepped >= TICK_MS) {
@@ -374,7 +386,7 @@ function runLoop(isPaused) {
       const events = stepPlayer(world.city, held.at(-1));
       if (isWalking(player)) stepped = start;
       if (events.length) {
-        events.forEach(handle);
+        react(events);
         refreshWorld();
       }
     }

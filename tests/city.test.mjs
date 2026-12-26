@@ -158,7 +158,17 @@ test('a cleared boss stays away for a minute and then returns', () => {
   run(city, 119);
   assert.equal(signal.slainBy, 'You');
   assert.deepEqual(run(city, 1), [{ type: 'boss-return', bossId: 'signal' }]);
-  assert.equal(signal.slainBy, null);
+  assert.deepEqual([signal.slainBy, signal.returnsAt], [null, 0]);
+});
+
+test('a bot that is beaten to a boss is late, not defeated', () => {
+  const city = newCity();
+  const raider = () => city.bots.find((bot) => bot.raid);
+  while (!raider()) tickCity(city);
+  const { name, raid } = raider();
+  markSlain(city, raid.bossId, 'You');
+  const report = tickCity(city).find((e) => e.type === 'raid');
+  assert.deepEqual(report, { type: 'raid', who: name, bossId: raid.bossId, won: false, late: true });
 });
 
 test('Silk Board Jam needs four other wins and a level 2-3 deck', () => {
@@ -178,6 +188,10 @@ test('bots keep raiding for an hour, with legal decks, and can beat every boss',
     let lastRaid = 0;
     for (let tick = 0; tick < HOUR; tick++) {
       for (const event of tickCity(city)) {
+        if (event.type === 'raid-start') {
+          const bot = city.bots.find((b) => b.name === event.who);
+          assert.ok(canRaid(bot, bossById(event.bossId)), 'a legal raid');
+        }
         if (event.type !== 'raid') continue;
         lastRaid = tick;
         if (event.won) wins.add(event.bossId);
@@ -185,7 +199,6 @@ test('bots keep raiding for an hour, with legal decks, and can beat every boss',
       for (const bot of city.bots) {
         assert.ok(City.isWalkable(city.map, bot.x, bot.y));
         assert.equal(new Set(bot.deck.map((c) => c.id)).size, 8, 'eight different cards');
-        if (bot.raid?.bossId === 'blackout') assert.ok(FOUR.every((id) => bot.defeated[id]));
       }
     }
     assert.equal(wins.size, BOSSES.length, `seed ${seed}: every boss falls at least once`);

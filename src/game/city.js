@@ -272,12 +272,12 @@ export function tickCity(city) {
   }
   for (const loot of city.loot) {
     if (loot.takenBy === null || city.tick < loot.returnsAt) continue;
-    loot.takenBy = null;
+    Object.assign(loot, { takenBy: null, returnsAt: 0 });
     events.push({ type: 'loot-return', item: loot.item });
   }
   for (const boss of city.bosses) {
     if (boss.slainBy === null || city.tick < boss.returnsAt) continue;
-    boss.slainBy = null;
+    Object.assign(boss, { slainBy: null, returnsAt: 0 });
     events.push({ type: 'boss-return', bossId: boss.id });
   }
   for (const bot of city.bots) stepBot(city, bot, events);
@@ -343,6 +343,7 @@ function stepBot(city, bot, events) {
     bot.cards.push(makeCard(found.item));
     upgradeDeck(bot);
     bot.restUntil = city.tick + REST_AFTER_LOOT;
+    bot.target = null; // the deck has changed, so check again which bosses it may raid
   }
   const boss = bossAt(city, bot);
   if (boss && boss.id === bot.target && boss.slainBy === null) {
@@ -402,7 +403,7 @@ function fightOneTurn(city, bot, events) {
   bot.raid = null;
   bot.target = null;
   bot.restUntil = city.tick + REST_AFTER_RAID;
-  events.push({ type: 'raid', who: bot.name, bossId, won });
+  events.push({ type: 'raid', who: bot.name, bossId, won, late: beatenToIt });
 }
 
 // Fuses a spare pair (same kind first, lowest level first) and fields the strongest eight cards.
